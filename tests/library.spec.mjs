@@ -12,7 +12,7 @@ const { works, categories } = new Function(fs.readFileSync('../docs/assets/js/li
 // Checks each text file, so a slip while adding one shows up here
 for (const work of works) test(`${work.title}: its file reads properly`, () => {
 	expect(categories.map(each => each.id)).toContain(work.category);
-	const file = fs.readFileSync(`../docs/texts/${categories.find(each => each.id === work.category).folder}/${work.id}.txt`, 'utf8');
+	const file = fs.readFileSync(`../docs/texts/${work.category}/${work.id}.txt`, 'utf8');
 	const { parts, notes } = Text.read(file);
 	expect(parts.length).toBeGreaterThan(0);
 	const sections = parts.flatMap(part => part.sections), addresses = new Set([...parts, ...sections].map(each => each.id));
@@ -20,6 +20,7 @@ for (const work of works) test(`${work.title}: its file reads properly`, () => {
 	const used = new Set(), broken = [];
 	const look = list => list.forEach(piece => {
 		if (piece.note) { used.add(piece.note); if (!notes[piece.note]) broken.push(`[^${piece.note}]`); }
+		if (piece.link && piece.link[0] === '^') used.add(piece.link.slice(1));  // a note reached from another note
 		if (piece.link && !/^https?:/.test(piece.link) && !(piece.link[0] === '^' ? notes[piece.link.slice(1)] : addresses.has(piece.link))) broken.push(`(${piece.link})`);
 		if (/\]\(|\[\^|\*/.test(piece.text || '')) broken.push(piece.text);
 		look(piece.italic || piece.words || []);

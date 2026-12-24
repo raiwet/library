@@ -55,7 +55,7 @@ He who is making progress[^1] has learned *something*. See also [the next one](1
 
 ## Where the texts came from
 
-The books are from [Standard Ebooks](https://standardebooks.org/), whose work on them is released under CC0. The poems are from Project Gutenberg and Wikisource. Each one's source is in `library.js` and shown on its page. "Auguries of Innocence" keeps the spelling of Blake's own manuscript, and long introductions and appendices by translators and editors are left out. Passage numbers in the *Meditations* follow the printed editions of Long's translation.
+Most are from [Standard Ebooks](https://standardebooks.org/), whose work on them is released under CC0; the rest are from Project Gutenberg and Wikisource. Each one's source is in `library.js` and shown on its page. "Auguries of Innocence" keeps the spelling of Blake's own manuscript, and long introductions and appendices by translators and editors are left out. Passage numbers in the *Meditations* follow the printed editions of Long's translation.
 
 ## Tests
 

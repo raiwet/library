@@ -35,8 +35,7 @@
 
 	async function load(wanted) {
 		if (!texts[wanted.id]) {
-			const { folder } = categories.find(each => each.id === wanted.category);
-			const reply = await fetch(`texts/${folder}/${wanted.id}.txt`);
+			const reply = await fetch(`texts/${wanted.category}/${wanted.id}.txt`);
 			if (!reply.ok) throw new Error(reply.status);
 			texts[wanted.id] = Text.read(await reply.text());
 		}
