@@ -558,6 +558,14 @@ const works = [
 		source: { name: "Standard Ebooks", link: "https://standardebooks.org/ebooks/william-shakespeare/poetry" },
 	},
 	{
+		id: "sonnet-130",
+		category: "poems",
+		title: "Sonnet 130 (My mistress’ eyes are nothing like the sun)",
+		author: "William Shakespeare",
+		year: "1609",
+		source: { name: "Standard Ebooks", link: "https://standardebooks.org/ebooks/william-shakespeare/poetry" },
+	},
+	{
 		id: "sonnet-29",
 		category: "poems",
 		title: "Sonnet 29 (When, in disgrace with fortune and men’s eyes)",
