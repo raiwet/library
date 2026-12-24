@@ -1,7 +1,7 @@
 // ─────────────────────────────────────────────
 // LIBRARY: the list of what's on raiwet.ca/library
 // ─────────────────────────────────────────────
-// Each book or poem is one plain text file, in the folder named for its category:
+// Each book or poem is one plain text file, in the folder for its category:
 //   texts/books/meditations.txt
 //   texts/poems/ID.txt
 // (They end in .txt because GitHub Pages turns .md files into web pages.)
@@ -9,7 +9,7 @@
 // TO ADD ONE: put its text file in the right folder, then copy a { … } block below.
 //
 //   id          its file's name without .txt, also used in its address: raiwet.ca/library/?r=ID
-//   category    an id from `categories`: which folder it's in, and which heading it's under
+//   category    an id from `categories`: which heading it's under, and which folder its file is in
 //   title       its name
 //   author      who wrote it
 //   translator  optional
@@ -31,17 +31,20 @@
 //   [words](2.5)              a link to a passage; [words](^3) to a note; or a web address
 //   A short poem needs none of these: just its lines.
 
-// The headings on the list, in order. They show once two of these have something in them.
+// The headings on the list, in order. One shows once it has something in it.
+// `folder` is where its texts are, so a book can move to another heading without moving its file.
 const categories = [
-	{ id: "books", name: "Books" },
-	{ id: "poems", name: "Poems" },
+	{ id: "classical", name: "Classical philosophy", folder: "books" },
+	{ id: "political", name: "Political philosophy", folder: "books" },
+	{ id: "books", name: "More books", folder: "books" },
+	{ id: "poems", name: "Poems", folder: "poems" },
 ];
 
 const works = [
-	// Books
+	// Classical philosophy
 	{
 		id: "consolation-of-philosophy",
-		category: "books",
+		category: "classical",
 		title: "The Consolation of Philosophy",
 		author: "Boethius",
 		translator: "H. R. James",
@@ -51,7 +54,7 @@ const works = [
 	},
 	{
 		id: "discourses",
-		category: "books",
+		category: "classical",
 		title: "Discourses",
 		author: "Epictetus",
 		translator: "George Long",
@@ -61,7 +64,7 @@ const works = [
 	},
 	{
 		id: "enchiridion",
-		category: "books",
+		category: "classical",
 		title: "Enchiridion",
 		author: "Epictetus",
 		translator: "George Long",
@@ -71,7 +74,7 @@ const works = [
 	},
 	{
 		id: "meditations",
-		category: "books",
+		category: "classical",
 		title: "Meditations",
 		author: "Marcus Aurelius",
 		translator: "George Long",
@@ -81,7 +84,7 @@ const works = [
 	},
 	{
 		id: "moral-letters",
-		category: "books",
+		category: "classical",
 		title: "Moral Letters to Lucilius",
 		author: "Seneca",
 		translator: "Richard M. Gummere",
@@ -89,6 +92,125 @@ const works = [
 		about: "124 letters from the Stoic Seneca to a friend, on time, fear, friendship, money and growing old.",
 		source: { name: "Standard Ebooks", link: "https://standardebooks.org/ebooks/seneca/moral-letters-to-lucilius/richard-m-gummere" },
 	},
+	{
+		id: "nicomachean-ethics",
+		category: "classical",
+		title: "Nicomachean Ethics",
+		author: "Aristotle",
+		translator: "F. H. Peters",
+		year: "1906",
+		about: "What a good life is, and how character, habit and friendship make one.",
+		source: { name: "Standard Ebooks", link: "https://standardebooks.org/ebooks/aristotle/nicomachean-ethics/f-h-peters" },
+	},
+	{
+		id: "republic",
+		category: "classical",
+		title: "Republic",
+		author: "Plato",
+		translator: "Benjamin Jowett",
+		year: "1892",
+		about: "Socrates and friends ask what justice is, in a person and in a city. Includes the allegory of the cave (Book 7).",
+		source: { name: "Standard Ebooks", link: "https://standardebooks.org/ebooks/plato/dialogues/benjamin-jowett" },
+	},
+	{
+		id: "trial-and-death-of-socrates",
+		category: "classical",
+		title: "The Trial and Death of Socrates",
+		author: "Plato",
+		translator: "Benjamin Jowett",
+		year: "1892",
+		about: "Four dialogues: Euthyphro, Apology, Crito and Phaedo. The Apology, his speech in court, is a good place to start.",
+		source: { name: "Standard Ebooks", link: "https://standardebooks.org/ebooks/plato/dialogues/benjamin-jowett" },
+	},
+	{
+		id: "tusculan-disputations",
+		category: "classical",
+		title: "Tusculan Disputations",
+		author: "Cicero",
+		translator: "C. D. Yonge",
+		year: "1853",
+		about: "Five conversations on facing death, bearing pain, easing grief, and whether virtue is enough for a happy life.",
+		source: { name: "Standard Ebooks", link: "https://standardebooks.org/ebooks/cicero/tusculan-disputations/c-d-yonge" },
+	},
+
+	// Political philosophy
+	{
+		id: "civil-disobedience",
+		category: "political",
+		title: "Civil Disobedience and Other Essays",
+		author: "Henry David Thoreau",
+		year: "1849–1863",
+		about: "On following your conscience over the law, with Slavery in Massachusetts and Life Without Principle.",
+		source: { name: "Standard Ebooks", link: "https://standardebooks.org/ebooks/henry-david-thoreau/essays" },
+	},
+	{
+		id: "the-communist-manifesto",
+		category: "political",
+		title: "The Communist Manifesto",
+		author: "Karl Marx and Friedrich Engels",
+		translator: "Samuel Moore",
+		year: "1888",
+		about: "History as a struggle between classes, and a call to end private ownership of industry. Written in 1848.",
+		source: { name: "Standard Ebooks", link: "https://standardebooks.org/ebooks/karl-marx_friedrich-engels/the-communist-manifesto/samuel-moore" },
+	},
+	{
+		id: "on-liberty",
+		category: "political",
+		title: "On Liberty",
+		author: "John Stuart Mill",
+		year: "1859",
+		about: "How far society may go in controlling a person, and why free speech and individuality matter.",
+		source: { name: "Standard Ebooks", link: "https://standardebooks.org/ebooks/john-stuart-mill/on-liberty" },
+	},
+	{
+		id: "the-prince",
+		category: "political",
+		title: "The Prince",
+		author: "Niccolò Machiavelli",
+		translator: "W. K. Marriott",
+		year: "1908",
+		about: "A blunt guide to winning and keeping power, written in 1513.",
+		source: { name: "Standard Ebooks", link: "https://standardebooks.org/ebooks/niccolo-machiavelli/the-prince/w-k-marriott" },
+	},
+	{
+		id: "reflections-on-the-revolution-in-france",
+		category: "political",
+		title: "Reflections on the Revolution in France",
+		author: "Edmund Burke",
+		year: "1790",
+		about: "The case for gradual reform and inherited institutions over tearing down and starting again.",
+		source: { name: "Standard Ebooks", link: "https://standardebooks.org/ebooks/edmund-burke/reflections-on-the-revolution-in-france" },
+	},
+	{
+		id: "second-treatise-of-government",
+		category: "political",
+		title: "Second Treatise of Government",
+		author: "John Locke",
+		year: "1689",
+		about: "Natural rights, property, and government that rests on consent.",
+		source: { name: "Standard Ebooks", link: "https://standardebooks.org/ebooks/john-locke/two-treatises-of-government" },
+	},
+	{
+		id: "the-social-contract",
+		category: "political",
+		title: "The Social Contract",
+		author: "Jean-Jacques Rousseau",
+		translator: "G. D. H. Cole",
+		year: "1913",
+		about: "How people can be ruled and still be free: laws made by the people as a whole. Written in 1762.",
+		source: { name: "Standard Ebooks", link: "https://standardebooks.org/ebooks/jean-jacques-rousseau/the-social-contract/g-d-h-cole" },
+	},
+	{
+		id: "a-vindication-of-the-rights-of-woman",
+		category: "political",
+		title: "A Vindication of the Rights of Woman",
+		author: "Mary Wollstonecraft",
+		year: "1792",
+		about: "An early and forceful case for educating women as equals.",
+		source: { name: "Standard Ebooks", link: "https://standardebooks.org/ebooks/mary-wollstonecraft/a-vindication-of-the-rights-of-woman" },
+	},
+
+	// More books
 	{
 		id: "the-prophet",
 		category: "books",

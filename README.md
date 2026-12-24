@@ -13,7 +13,7 @@ It began with [Simon Vreeman's](https://vreeman.com/) beautiful web editions. Th
 ## Adding a book or poem
 
 1. Save its text as `docs/texts/books/ID.txt` or `docs/texts/poems/ID.txt`.
-2. Add a block for it to the list in `docs/assets/js/library.js`.
+2. Add a block for it to the list in `docs/assets/js/library.js`. Its `category` is the heading it goes under.
 
 A poem is just its lines, typed the way they should look: a blank line between verses, and spaces at the start of a line to indent it. A book adds headings and notes:
 
@@ -55,7 +55,7 @@ He who is making progress[^1] has learned *something*. See also [the next one](1
 
 ## Where the texts came from
 
-The books are from [Standard Ebooks](https://standardebooks.org/), whose work on them is released under CC0. The poems are from Project Gutenberg and Wikisource. Each one's source is in `library.js` and shown on its page. "Auguries of Innocence" keeps the spelling of Blake's own manuscript, and a few long introductions and appendices to the books are left out. Passage numbers in the *Meditations* follow the printed editions of Long's translation.
+The books are from [Standard Ebooks](https://standardebooks.org/), whose work on them is released under CC0. The poems are from Project Gutenberg and Wikisource. Each one's source is in `library.js` and shown on its page. "Auguries of Innocence" keeps the spelling of Blake's own manuscript, and long introductions and appendices by translators and editors are left out. Passage numbers in the *Meditations* follow the printed editions of Long's translation.
 
 ## Tests
 

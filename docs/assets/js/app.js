@@ -35,14 +35,16 @@
 
 	async function load(wanted) {
 		if (!texts[wanted.id]) {
-			const reply = await fetch(`texts/${wanted.category}/${wanted.id}.txt`);
+			const { folder } = categories.find(each => each.id === wanted.category);
+			const reply = await fetch(`texts/${folder}/${wanted.id}.txt`);
 			if (!reply.ok) throw new Error(reply.status);
 			texts[wanted.id] = Text.read(await reply.text());
 		}
 		return texts[wanted.id];
 	}
 	const passages = of => of.parts.flatMap(each => each.sections);
-	const numbered = of => { const list = passages(of).filter(section => section.number); return list.length ? list : passages(of); };
+	// What Random picks from: the numbered passages, in a book that's mostly numbered (so not its introduction)
+	const numbered = of => { const all = passages(of), list = all.filter(section => section.number); return list.length * 2 > all.length ? list : all; };
 	const split = id => { const [passage, paragraph] = id.split('/'); return { passage, paragraph: Number(paragraph) || 0 }; };
 	const partWith = id => { const { passage } = split(id); return text.parts.find(each => each.id === passage || each.sections.some(section => section.id === passage)); };
 	const address = (id, passage) => `?r=${encodeURIComponent(id)}${passage ? '#' + passage.split('/').map(encodeURIComponent).join('/') : ''}`;
@@ -170,9 +172,10 @@
 	});
 
 	// ── The text itself ──
-	const inline = list => list.map(piece => {
+	const inline = list => list.flatMap(piece => {
 		if (piece.italic) return el('em', {}, ...inline(piece.italic));
-		if (piece.note) return el('button', { type: 'button', class: 'note-number', 'data-note': piece.note, 'aria-label': `Note ${piece.note}` }, piece.note);
+		// The joiner keeps a number on the same line as the word before it
+		if (piece.note) return ['\u2060', el('button', { type: 'button', class: 'note-number', 'data-note': piece.note, 'aria-label': `Note ${piece.note}` }, piece.note)];
 		if (!piece.link) return piece.text;
 		if (piece.link.startsWith('^')) return el('button', { type: 'button', class: 'link', 'data-note': piece.link.slice(1) }, ...inline(piece.words));
 		if (/^https?:/.test(piece.link)) return el('a', { href: piece.link, target: '_blank', rel: 'noopener' }, ...inline(piece.words));

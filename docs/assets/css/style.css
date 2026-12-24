@@ -22,7 +22,7 @@
 /* ── Contents ── */
 .contents > * { display: block; margin: 0; border-top: 1px solid var(--pill-bg); }
 .contents > :first-child { border-top: 0; }
-.contents-part { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 48px; font-size: 1.05rem; font-weight: 600; text-decoration: none; cursor: pointer; }
+.contents-part { display: flex; align-items: center; justify-content: space-between; gap: 1rem; box-sizing: border-box; min-height: 48px; padding: 0.5rem 0; line-height: 1.4; font-size: 1.05rem; font-weight: 600; text-decoration: none; cursor: pointer; }
 .contents > a.contents-part { display: flex; }
 .contents-part::-webkit-details-marker { display: none; }
 .contents-part .muted { margin-left: auto; font-weight: 400; }
