@@ -206,14 +206,14 @@ test.describe('a slow connection', () => {
 
 // ── Highlights ──
 // Selects from one place in the text to another: [passage, paragraph, words to start at, words to end at]
-const select = (page, from, to = from) => page.evaluate(([from, to]) => {
+const select = async (page, from, to = from) => (await page.waitForSelector('.reading p'), page.evaluate(([from, to]) => {
 	const spot = ([passage, paragraph, words], end) => {
 		const walker = document.createTreeWalker(document.getElementById(passage).querySelectorAll('p, blockquote')[paragraph], NodeFilter.SHOW_TEXT);
 		while (walker.nextNode()) { const at = walker.currentNode.data.indexOf(words); if (at >= 0) return [walker.currentNode, at + (end ? words.length : 0)]; }
 		throw new Error(`"${words}" isn't there`);
 	};
 	getSelection().setBaseAndExtent(...spot(from), ...spot(to, true));
-}, [from, to]);
+}, [from, to]));
 const marks = page => page.locator('.reading mark').evaluateAll(list => list.map(mark => mark.textContent).join('|'));
 const button = page => page.locator('#toast.show #toast-action');
 
@@ -308,4 +308,14 @@ test('each book and poem says how long it takes to read', async ({ page }) => {
 	await expect(page.locator('#page')).toContainText(/About \d\d hours to read \(3\d0,000 words\)/);
 	await page.goto('./?r=sonnet-130');
 	await expect(page.locator('#page')).toContainText('Under a minute to read');
+});
+
+test('nothing is wider than a phone, even with long chapter names', async ({ page }) => {
+	await page.setViewportSize({ width: 360, height: 780 });
+	for (const address of ['', '?r=democracy-in-america', '?r=democracy-in-america#1.15.2', '?r=rights-of-man#2.5', '?r=the-wealth-of-nations#1.1', '?r=sonnet-130']) {
+		await page.goto('about:blank');
+		await page.goto('./' + address);
+		await expect(page.locator('#page > *').first()).toBeVisible();
+		expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), address).toBeLessThanOrEqual(0);
+	}
 });

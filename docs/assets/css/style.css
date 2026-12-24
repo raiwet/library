@@ -72,6 +72,7 @@
 .noted { white-space: nowrap; }
 .note-number::after { content: ""; position: absolute; inset: -9px -7px; }
 .part-links { justify-content: space-between; margin-top: 2.6rem; }
+.part-links .button { box-sizing: border-box; max-width: 100%; height: auto; border-radius: 22px; line-height: 1.35; text-align: left; white-space: normal; }  /* a long chapter's name wraps */
 #note-body :is(p, blockquote) { margin-bottom: 0; font-size: 1.05rem; line-height: 1.65; overflow-wrap: break-word; }
 
 }
