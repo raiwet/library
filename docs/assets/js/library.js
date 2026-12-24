@@ -40,6 +40,15 @@ const categories = [
 const works = [
 	// Books
 	{
+		id: "bleak-house",
+		category: "books",
+		title: "Bleak House",
+		author: "Charles Dickens",
+		year: "1853",
+		about: "A lawsuit nobody understands swallows everyone who hopes to gain from it.",
+		source: { name: "Standard Ebooks", link: "https://standardebooks.org/ebooks/charles-dickens/bleak-house" },
+	},
+	{
 		id: "the-brothers-karamazov",
 		category: "books",
 		title: "The Brothers Karamazov",
@@ -48,6 +57,15 @@ const works = [
 		year: "1912",
 		about: "Three brothers, a murdered father, and whether life means anything without God. The Grand Inquisitor is chapter 5.5. Written in 1880.",
 		source: { name: "Standard Ebooks", link: "https://standardebooks.org/ebooks/fyodor-dostoevsky/the-brothers-karamazov/constance-garnett" },
+	},
+	{
+		id: "a-christmas-carol",
+		category: "books",
+		title: "A Christmas Carol",
+		author: "Charles Dickens",
+		year: "1843",
+		about: "Three spirits show a miser what his life has been and could still be. Short enough for one evening.",
+		source: { name: "Standard Ebooks", link: "https://standardebooks.org/ebooks/charles-dickens/a-christmas-carol" },
 	},
 	{
 		id: "civil-disobedience",
@@ -97,6 +115,15 @@ const works = [
 		year: "1914",
 		about: "A poor student decides he has the right to kill, then has to live with it. Written in 1866.",
 		source: { name: "Standard Ebooks", link: "https://standardebooks.org/ebooks/fyodor-dostoevsky/crime-and-punishment/constance-garnett" },
+	},
+	{
+		id: "david-copperfield",
+		category: "books",
+		title: "David Copperfield",
+		author: "Charles Dickens",
+		year: "1850",
+		about: "A boy makes his own way from a hard childhood to a writer’s life. The closest to Dickens’s own story, and his favourite.",
+		source: { name: "Standard Ebooks", link: "https://standardebooks.org/ebooks/charles-dickens/david-copperfield" },
 	},
 	{
 		id: "democracy-in-america",
@@ -159,6 +186,24 @@ const works = [
 		source: { name: "Standard Ebooks", link: "https://standardebooks.org/ebooks/epictetus/short-works/george-long" },
 	},
 	{
+		id: "great-expectations",
+		category: "books",
+		title: "Great Expectations",
+		author: "Charles Dickens",
+		year: "1861",
+		about: "A blacksmith’s boy comes into money and is ashamed of where he came from, then learns who his real friends are.",
+		source: { name: "Standard Ebooks", link: "https://standardebooks.org/ebooks/charles-dickens/great-expectations" },
+	},
+	{
+		id: "hard-times",
+		category: "books",
+		title: "Hard Times",
+		author: "Charles Dickens",
+		year: "1854",
+		about: "A factory town run on facts alone, and what that does to its people. His shortest full novel.",
+		source: { name: "Standard Ebooks", link: "https://standardebooks.org/ebooks/charles-dickens/hard-times" },
+	},
+	{
 		id: "the-house-of-the-dead",
 		category: "books",
 		title: "The House of the Dead",
@@ -216,6 +261,15 @@ const works = [
 		year: "1918",
 		about: "A bitter, clever man argues that people aren’t ruled by reason. Short, and the best place to start. Written in 1864.",
 		source: { name: "Standard Ebooks", link: "https://standardebooks.org/ebooks/fyodor-dostoevsky/notes-from-underground/constance-garnett" },
+	},
+	{
+		id: "oliver-twist",
+		category: "books",
+		title: "Oliver Twist",
+		author: "Charles Dickens",
+		year: "1838",
+		about: "An orphan escapes the workhouse and falls in with London’s thieves.",
+		source: { name: "Standard Ebooks", link: "https://standardebooks.org/ebooks/charles-dickens/oliver-twist" },
 	},
 	{
 		id: "on-liberty",
@@ -301,6 +355,15 @@ const works = [
 		year: "1892",
 		about: "A short introduction to Marx’s and Engels’s ideas, in Engels’s own words. Written in 1880.",
 		source: { name: "Project Gutenberg", link: "https://www.gutenberg.org/ebooks/39257" },
+	},
+	{
+		id: "a-tale-of-two-cities",
+		category: "books",
+		title: "A Tale of Two Cities",
+		author: "Charles Dickens",
+		year: "1859",
+		about: "London and Paris in the French Revolution, and one man’s sacrifice.",
+		source: { name: "Standard Ebooks", link: "https://standardebooks.org/ebooks/charles-dickens/a-tale-of-two-cities" },
 	},
 	{
 		id: "tao-te-ching",
