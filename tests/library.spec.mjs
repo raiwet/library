@@ -35,8 +35,9 @@ test('every passage of the Meditations is there, in order', () => {
 	parts.forEach((part, i) => expect(part.sections.map(section => section.id)).toEqual(part.sections.map((_, j) => `${i + 1}.${j + 1}`)));
 });
 
-test('goes from the list, to the contents, to a passage, and back', async ({ page }) => {
+test('the list is only titles, and leads to the contents, to a passage, and back', async ({ page }) => {
 	await page.goto('./');
+	await expect(page.locator('#page .button')).toHaveCount(0);
 	await page.click('.work a:has-text("Meditations")');
 	await expect(page.locator('#title')).toHaveText('Meditations');
 	await page.click('summary:has-text("Book 4")');
@@ -89,8 +90,8 @@ test('a random passage has its own address, stands out, and leaves your place al
 	await expect(page.locator('.spotlight .picked')).toBeInViewport();
 	await page.locator('.picked p, .picked blockquote').first().click({ position: { x: 5, y: 5 } });
 	await expect(page.locator('.spotlight')).toHaveCount(0);
-	await page.goto('./');
-	await expect(page.locator('.work .button')).toHaveText('Continue at 2.1');
+	await page.goto('./?r=meditations');
+	await expect(page.locator('.start')).toHaveText('Continue at 2.1');
 	await page.goto('./?random');
 	await expect(page).toHaveURL(/\?r=\w+#/);
 });
@@ -126,10 +127,8 @@ test.describe('poems', () => {
 		await page.route('**/library.js', route => route.fulfill({ contentType: 'text/javascript', body: list }));
 		await page.route('**/texts/poems/test-poem.txt', route => route.fulfill({ body: fs.readFileSync('files/test-poem.txt') }));
 		await page.goto('./');
-		await page.click('.choices label:has-text("Poems")');
-		await expect(page.locator('.work')).toHaveCount(1);
-		await page.click('.choices label:has-text("Poems")');  // tapped again: everything
-		await expect(page.locator('.work')).toHaveCount(works.length + 1);
+		await expect(page.locator('.shelf > h2')).toHaveText(['Books', 'Poems']);
+		await expect(page.locator('.shelf:has(h2:text("Poems")) .work')).toHaveCount(1);
 		await page.click('.work a:has-text("Test Poem")');
 		await expect(page.locator('.reading p')).toHaveCount(2);
 		const verse = page.locator('.reading p').first();

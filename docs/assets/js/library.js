@@ -9,7 +9,7 @@
 // TO ADD ONE: put its text file in the right folder, then copy a { … } block below.
 //
 //   id          its file's name without .txt, also used in its address: raiwet.ca/library/?r=ID
-//   category    an id from `categories`: which folder it's in, and which button it's under
+//   category    an id from `categories`: which folder it's in, and which heading it's under
 //   title       its name
 //   author      who wrote it
 //   translator  optional
@@ -31,7 +31,7 @@
 //   [words](2.5)              a link to a passage; [words](^3) to a note; or a web address
 //   A short poem needs none of these: just its lines.
 
-// A category shows once it has something in it, and the buttons once there are two.
+// The headings on the list, in order. They show once two of these have something in them.
 const categories = [
 	{ id: "books", name: "Books" },
 	{ id: "poems", name: "Poems" },

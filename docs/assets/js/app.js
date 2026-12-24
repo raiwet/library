@@ -101,33 +101,16 @@
 	}
 
 	// ── Everything here ──
-	let category = '';  // the button picked, or none for everything
 	function showLibrary() {
 		work = text = part = null;
 		place = '';
 		const used = categories.filter(each => works.some(one => one.category === each.id));
-		const list = el('ul', { class: 'work-list' });
-		const fill = () => list.replaceChildren(...works
-			.filter(one => !category || one.category === category)
-			.sort((a, b) => a.title.localeCompare(b.title, 'en'))
-			.map(one => {
-				const left = data.places[one.id];
-				return el('li', { class: 'work' },
-					el('div', {}, el('h2', {}, el('a', { href: address(one.id) }, one.title)), el('p', { class: 'muted' }, credit(one))),
-					left && el('a', { class: 'button', href: address(one.id, left.id) }, `Continue at ${left.label}`));
-			}));
-		const buttons = used.length > 1 && el('div', { class: 'choices', role: 'group', 'aria-label': 'Category' }, ...used.map(each => {
-			const box = el('input', { type: 'checkbox', value: each.id });
-			box.checked = category === each.id;
-			box.addEventListener('change', () => {
-				category = box.checked ? each.id : '';
-				buttons.querySelectorAll('input').forEach(other => { other.checked = other.value === category; });
-				fill();
-			});
-			return el('label', {}, box, el('span', {}, each.name));
-		}));
-		fill();
-		page({ title: 'Library' }, buttons, list, el('div', { class: 'row' }, el('a', { class: 'button', href: '?random' }, 'Random passage')));
+		page({ title: 'Library' }, ...used.map(each => el('section', { class: 'shelf' },
+			used.length > 1 && el('h2', {}, each.name),
+			el('ul', { class: 'work-list' }, ...works
+				.filter(one => one.category === each.id)
+				.sort((a, b) => a.title.localeCompare(b.title, 'en'))
+				.map(one => el('li', { class: 'work' }, el('h3', {}, el('a', { href: address(one.id) }, one.title)), el('p', { class: 'muted' }, credit(one))))))));
 	}
 	const credit = one => [one.author, one.translator && `translated by ${one.translator}`, one.year].filter(Boolean).join(', ');
 
