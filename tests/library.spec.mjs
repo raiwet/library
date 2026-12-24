@@ -183,3 +183,11 @@ for (const [id, count] of [['enchiridion', 53], ['tao-te-ching', 81], ['moral-le
 	const sections = Text.read(fs.readFileSync(`../docs/texts/books/${id}.txt`, 'utf8')).parts.flatMap(part => part.sections).filter(section => section.number);
 	expect(sections.map(section => section.number)).toEqual(Array.from({ length: count }, (_, i) => String(i + 1)));
 });
+
+test('on a phone, a note\u2019s number stays beside its word', async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.goto('./?r=the-prince#17');
+	const alone = await page.locator('.noted').evaluateAll(all => all.filter(each => each.firstChild.nodeType === 3 && each.firstChild.length && each.offsetHeight > 45).map(each => each.textContent));
+	expect(alone).toEqual([]);
+	expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});

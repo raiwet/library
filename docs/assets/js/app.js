@@ -172,15 +172,20 @@
 	});
 
 	// ── The text itself ──
-	const inline = list => list.flatMap(piece => {
+	const inline = list => list.reduce((made, piece) => {
+		if (!piece.note) return [...made, inlinePiece(piece)];
+		// A note's number stays on the same line as the word before it
+		const before = typeof made.at(-1) === 'string' ? made.pop() : '', word = before.match(/\S*$/)[0];
+		return [...made, before.slice(0, before.length - word.length), el('span', { class: 'noted' }, word, noteNumber(piece.note))];
+	}, []);
+	const noteNumber = id => el('button', { type: 'button', class: 'note-number', 'data-note': id, 'aria-label': `Note ${id}` }, id);
+	const inlinePiece = piece => {
 		if (piece.italic) return el('em', {}, ...inline(piece.italic));
-		// The joiner keeps a number on the same line as the word before it
-		if (piece.note) return ['\u2060', el('button', { type: 'button', class: 'note-number', 'data-note': piece.note, 'aria-label': `Note ${piece.note}` }, piece.note)];
 		if (!piece.link) return piece.text;
 		if (piece.link.startsWith('^')) return el('button', { type: 'button', class: 'link', 'data-note': piece.link.slice(1) }, ...inline(piece.words));
 		if (/^https?:/.test(piece.link)) return el('a', { href: piece.link, target: '_blank', rel: 'noopener' }, ...inline(piece.words));
 		return el('a', { href: address(work.id, piece.link) }, ...inline(piece.words));
-	});
+	};
 	// Verse: each line on its own, so one too long for the screen carries on further in, not at the edge
 	const verse = text => text.split('\n').map(line => {
 		const spaces = line.match(/^ */)[0].length;

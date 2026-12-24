@@ -63,6 +63,7 @@
 /* A note's number: small, raised, and easy to tap (its tap area reaches past the number) */
 .note-number { position: relative; display: inline; min-height: 0; margin: 0 0.1em; padding: 0 0.25em; border: 0; border-radius: 6px; background: var(--pill-bg); color: var(--brand); font: 600 0.68em/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; vertical-align: 0.5em; }
 .tool .note-number { min-height: 0; }
+.noted { white-space: nowrap; }
 .note-number::after { content: ""; position: absolute; inset: -9px -7px; }
 .part-links { justify-content: space-between; margin-top: 2.6rem; }
 #note-body :is(p, blockquote) { margin-bottom: 0; font-size: 1.05rem; line-height: 1.65; overflow-wrap: break-word; }
