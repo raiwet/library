@@ -93,7 +93,7 @@ test('a random passage has its own address, stands out, and leaves your place al
 	await page.goto('./?r=meditations');
 	await expect(page.locator('.start')).toHaveText('Continue at 2.1');
 	await page.goto('./?random');
-	await expect(page).toHaveURL(/\?r=\w+#/);
+	await expect(page).toHaveURL(/\?r=[\w-]+(#|$)/);
 });
 
 test('a refresh keeps your place, and so does coming back later', async ({ page }) => {
@@ -128,12 +128,14 @@ test.describe('poems', () => {
 		await page.route('**/texts/poems/test-poem.txt', route => route.fulfill({ body: fs.readFileSync('files/test-poem.txt') }));
 		await page.goto('./');
 		await expect(page.locator('.shelf > h2')).toHaveText(['Books', 'Poems']);
-		await expect(page.locator('.shelf:has(h2:text("Poems")) .work')).toHaveCount(1);
+		await expect(page.locator('.shelf:has(h2:text("Poems")) .work')).toHaveCount(works.filter(work => work.category === 'poems').length + 1);
 		await page.click('.work a:has-text("Test Poem")');
 		await expect(page.locator('.reading p')).toHaveCount(2);
-		const verse = page.locator('.reading p').first();
-		expect(await verse.evaluate(e => e.innerText.split('\n').length)).toBe(4);
-		expect(await verse.textContent()).toContain('\n    a spoon');
+		const lines = page.locator('.reading p').first().locator('.line');
+		await expect(lines).toHaveCount(4);
+		const starts = await lines.evaluateAll(all => all.map(line => { const words = document.createRange(); words.selectNodeContents(line); return words.getClientRects()[0].left; }));
+		expect(starts[1], 'the second line is further in').toBeGreaterThan(starts[0] + 10);
+		expect(starts[2]).toBe(starts[0]);
 		await expect(page.locator('#reading-bar')).toBeHidden();
 		await page.click('.note-number');
 		await expect(page.locator('#note-body')).toContainText('made-up poem');
@@ -152,4 +154,32 @@ test('a book opened before opens offline', async ({ page, context }) => {
 	await page.goto('./?r=discourses');
 	await expect(page.locator('#page')).toContainText('offline');
 	await context.setOffline(false);
+});
+
+test('keeps your paragraph in a long chapter', async ({ page }) => {
+	await page.goto('./?r=walden#solitude');
+	await expect(page.locator('#title')).toHaveText('Solitude');
+	await page.evaluate(() => document.querySelectorAll('#solitude :is(p, blockquote)')[4].scrollIntoView());
+	await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('library')).places.walden.id)).toBe('solitude/4');
+	await page.goto('./?r=walden');
+	await page.click('text=Continue at Solitude');
+	await expect(page.locator('#solitude :is(p, blockquote)').nth(4)).toBeInViewport();
+	await expect(page.locator('#place')).toHaveText('Solitude');
+});
+
+test('a random passage from a long chapter is one paragraph', async ({ page }) => {
+	await page.goto('./?r=walden&random');
+	await expect(page).toHaveURL(/\?r=walden#[a-z-]+\/?\d*$/);
+	await page.goto('./?r=walden&random');
+	await expect(page.locator('.reading')).toBeVisible();
+	if (/\/\d+$/.test(page.url())) {
+		await expect(page.locator('.partly > .picked')).toBeInViewport();
+		await page.locator('.partly > .picked').click({ position: { x: 5, y: 5 } });
+		await expect(page.locator('.spotlight')).toHaveCount(0);
+	}
+});
+
+for (const [id, count] of [['enchiridion', 53], ['tao-te-ching', 81], ['moral-letters', 124]]) test(`${id}: every numbered passage is there, in order`, () => {
+	const sections = Text.read(fs.readFileSync(`../docs/texts/books/${id}.txt`, 'utf8')).parts.flatMap(part => part.sections).filter(section => section.number);
+	expect(sections.map(section => section.number)).toEqual(Array.from({ length: count }, (_, i) => String(i + 1)));
 });

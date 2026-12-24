@@ -44,24 +44,27 @@
 .reading-bar svg { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
 .place { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-muted); font-size: 1rem; font-variant-numeric: tabular-nums; }
 
+@media (max-width: 480px) { .place-name { visibility: hidden; } }  /* a chapter's name doesn't fit; a number does */
+
 /* ── The text ── */
 .reading-bar + #page { margin-top: 2rem; }
 .reading { font-family: ui-serif, "Iowan Old Style", Palatino, "Palatino Linotype", Georgia, "Times New Roman", serif; }
-.reading section { transition: opacity 0.25s; }
+.reading :is(section, p, blockquote) { transition: opacity 0.25s; }
 .reading section + section { margin-top: 2.2rem; }
 .reading h2 { display: flex; align-items: baseline; gap: 0.7rem; margin: 0; font-size: 1.2rem; line-height: 1.4; }
 .reading .passage-number { flex: none; color: var(--brand); text-decoration: none; font-variant-numeric: tabular-nums; }
-.reading p, .reading blockquote { font-size: 1.15rem; line-height: 1.7; white-space: pre-wrap; overflow-wrap: break-word; }  /* pre-wrap: a poem's lines and indents, as typed */
+.reading p, .reading blockquote { font-size: 1.15rem; line-height: 1.7; overflow-wrap: break-word; }
+.line { display: block; min-height: 1lh; padding-left: calc(var(--spaces, 0) * 0.3em + 1.8em); text-indent: -1.8em; }  /* a line of verse, indented as typed */
 .reading section > h2 + * { margin-top: 0.4rem; }
 .tool blockquote { margin: 1rem 0 0; padding-left: 1.1rem; border-left: 3px solid var(--pill-bg); }
-.spotlight section:not(.picked) { opacity: 0.22; }
-@media (prefers-reduced-motion: reduce) { .reading section { transition: none; } }
+.spotlight section:not(.picked), .spotlight .partly > :not(.picked) { opacity: 0.22; }
+@media (prefers-reduced-motion: reduce) { .reading :is(section, p, blockquote) { transition: none; } }
 
 /* A note's number: small, raised, and easy to tap (its tap area reaches past the number) */
 .note-number { position: relative; display: inline; min-height: 0; margin: 0 0.1em; padding: 0 0.25em; border: 0; border-radius: 6px; background: var(--pill-bg); color: var(--brand); font: 600 0.68em/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; vertical-align: 0.5em; }
 .tool .note-number { min-height: 0; }
 .note-number::after { content: ""; position: absolute; inset: -9px -7px; }
 .part-links { justify-content: space-between; margin-top: 2.6rem; }
-#note-body :is(p, blockquote) { margin-bottom: 0; font-size: 1.05rem; line-height: 1.65; white-space: pre-wrap; overflow-wrap: break-word; }
+#note-body :is(p, blockquote) { margin-bottom: 0; font-size: 1.05rem; line-height: 1.65; overflow-wrap: break-word; }
 
 }

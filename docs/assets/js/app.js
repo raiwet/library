@@ -3,6 +3,7 @@
 //   raiwet.ca/library/?r=meditations         one book's contents (a short poem opens straight away)
 //   raiwet.ca/library/?r=meditations#book-2  a part of it
 //   raiwet.ca/library/?r=meditations#2.5     a passage
+//   raiwet.ca/library/?r=walden#economy/12    a paragraph, in a long passage (0 is the first)
 //   raiwet.ca/library/?r=meditations&random  a passage picked at random (for a Shortcut, say)
 //   raiwet.ca/library/?random                the same, from any book or poem
 (function () {
@@ -28,7 +29,7 @@
 	let work = null;        // the book or poem, from library.js
 	let text = null;        // its text file, read
 	let part = null;        // the part of it on the page, or null for its contents
-	let place = '';         // the passage at the top of the screen
+	let place = '';         // the passage at the top of the screen, and which paragraph of it
 	let wandering = false;  // looking at a random passage, which doesn't change where you left off
 	let turn = 0;           // so a slow file can't show up over a newer page
 
@@ -42,8 +43,9 @@
 	}
 	const passages = of => of.parts.flatMap(each => each.sections);
 	const numbered = of => { const list = passages(of).filter(section => section.number); return list.length ? list : passages(of); };
-	const partWith = id => text.parts.find(each => each.id === id || each.sections.some(section => section.id === id));
-	const address = (id, passage) => `?r=${encodeURIComponent(id)}${passage ? '#' + encodeURIComponent(passage) : ''}`;
+	const split = id => { const [passage, paragraph] = id.split('/'); return { passage, paragraph: Number(paragraph) || 0 }; };
+	const partWith = id => { const { passage } = split(id); return text.parts.find(each => each.id === passage || each.sections.some(section => section.id === passage)); };
+	const address = (id, passage) => `?r=${encodeURIComponent(id)}${passage ? '#' + passage.split('/').map(encodeURIComponent).join('/') : ''}`;
 	const label = section => section.number || Text.plain(section.title) || part.title || work.title;
 
 	// ── Going from page to page ──
@@ -79,14 +81,22 @@
 		if (random) {
 			// Its own address takes the place of ?random, so it can be shared and a refresh keeps it
 			const others = numbered(text).filter(section => section.id !== place), picked = pickOne(others.length ? others : passages(text));
-			history.replaceState(null, '', address(work.id, picked.id));
-			showPart(partWith(picked.id), picked.id, true);
+			const id = picked.id + pickParagraph(picked);
+			history.replaceState(null, '', address(work.id, passages(text).length > 1 ? id : ''));
+			showPart(partWith(id), id, true);
 			return;
 		}
 		let id = '';
 		try { id = decodeURIComponent(location.hash.slice(1)); } catch (e) {}
 		const wantedPart = partWith(id) || (text.parts.length === 1 && passages(text).length === 1 ? text.parts[0] : null);
 		if (wantedPart) showPart(wantedPart, id, false); else showContents();
+	}
+
+	// A very long passage (a chapter of Walden) isn't something to read on the bus: one good-sized paragraph of it instead
+	function pickParagraph({ blocks }) {
+		if (blocks.reduce((sum, block) => sum + block.text.length, 0) < 12000) return '';
+		const good = blocks.map((block, i) => block.text.length > 200 ? i : -1).filter(i => i >= 0);
+		return good.length ? '/' + pickOne(good) : '';
 	}
 
 	// Puts a page up. up: { text, to } for the link above the title
@@ -109,9 +119,11 @@
 			used.length > 1 && el('h2', {}, each.name),
 			el('ul', { class: 'work-list' }, ...works
 				.filter(one => one.category === each.id)
-				.sort((a, b) => a.title.localeCompare(b.title, 'en'))
+				.sort((a, b) => sortName(a).localeCompare(sortName(b), 'en'))
 				.map(one => el('li', { class: 'work' }, el('h3', {}, el('a', { href: address(one.id) }, one.title)), el('p', { class: 'muted' }, credit(one))))))));
 	}
+	const sortName = one => one.title.replace(/^[^\p{L}\d]+|^(The|An?) /u, '');
+	const sourceOf = one => one.source && el('p', { class: 'muted source' }, 'Text from ', el('a', { href: one.source.link, target: '_blank', rel: 'noopener' }, one.source.name), '.');
 	const credit = one => [one.author, one.translator && `translated by ${one.translator}`, one.year].filter(Boolean).join(', ');
 
 	function showProblem(wanted) {
@@ -125,11 +137,12 @@
 	// ── A book's contents, on its own page and in the pop-up while reading ──
 	function contents() {
 		return text.parts.map(each => {
-			const here = each === part || (!part && data.places[work.id] && each === partWith(data.places[work.id].id));
+			const numbers = each.sections.some(section => section.number);
+			const here = text.parts.length === 1 || each === part || (!part && data.places[work.id] && each === partWith(data.places[work.id].id));
 			if (each.sections.length === 1) return el('a', { class: 'contents-part', href: address(work.id, each.id), 'aria-current': here && 'true' }, each.title || work.title);
 			const list = el('ol', { class: 'contents-list' }, ...each.sections.map(section => el('li', {},
-				el('a', { href: address(work.id, section.id), 'aria-current': section.id === place && 'true' },
-					section.number && el('span', { class: 'contents-number' }, section.number),
+				el('a', { href: address(work.id, section.id), 'aria-current': section.id === split(place).passage && 'true' },
+					numbers && el('span', { class: 'contents-number' }, section.number),
 					el('span', { class: 'contents-words' }, Text.plain(section.title) || Text.plain((section.blocks[0] || { text: '' }).text).slice(0, 120))))));
 			return el('details', { open: here || undefined },
 				el('summary', { class: 'contents-part' }, el('span', {}, each.title), el('span', { class: 'muted' }, String(each.sections.length))), list);
@@ -146,7 +159,7 @@
 				el('a', { class: 'button start', href: address(work.id, left ? left.id : first.id) }, left ? `Continue at ${left.label}` : 'Start reading'),
 				el('a', { class: 'button', href: `?r=${encodeURIComponent(work.id)}&random` }, 'Random passage')),
 			el('div', { class: 'contents' }, ...contents()),
-			work.source && el('p', { class: 'muted source' }, 'Text from ', el('a', { href: work.source.link, target: '_blank', rel: 'noopener' }, work.source.name), '.'));
+			sourceOf(work));
 	}
 	$('open-contents').addEventListener('click', () => {
 		$('contents-body').replaceChildren(...contents());
@@ -165,13 +178,18 @@
 		if (/^https?:/.test(piece.link)) return el('a', { href: piece.link, target: '_blank', rel: 'noopener' }, ...inline(piece.words));
 		return el('a', { href: address(work.id, piece.link) }, ...inline(piece.words));
 	});
-	const paragraphs = blocks => blocks.map(block => el(block.quote ? 'blockquote' : 'p', {}, ...inline(Text.pieces(block.text))));
+	// Verse: each line on its own, so one too long for the screen carries on further in, not at the edge
+	const verse = text => text.split('\n').map(line => {
+		const spaces = line.match(/^ */)[0].length;
+		return el('span', { class: 'line', style: spaces && `--spaces: ${spaces}` }, ...inline(Text.pieces(line.trim())));
+	});
+	const paragraphs = blocks => blocks.map(block => el(block.quote ? 'blockquote' : 'p', {}, ...(block.text.includes('\n') ? verse(block.text) : inline(Text.pieces(block.text)))));
 
 	function showPart(wanted, id, random) {
 		part = wanted;
 		wandering = random;
-		const index = text.parts.indexOf(part), whole = text.parts.length === 1;
-		const sections = part.sections.map(section => el('section', { id: section.id, class: section.id === id && random ? 'picked' : undefined },
+		const index = text.parts.indexOf(part), whole = text.parts.length === 1, { passage, paragraph } = split(id);
+		const sections = part.sections.map(section => el('section', { id: section.id, class: section.id === passage && random ? 'picked' : undefined },
 			(section.number || section.title) && el('h2', {},
 				section.number && el('a', { class: 'passage-number', href: address(work.id, section.id), 'aria-label': `${section.number}, link to this passage` }, section.number),
 				section.title && el('span', {}, ...inline(Text.pieces(section.title)))),
@@ -179,11 +197,15 @@
 		const beside = (other, words) => other && el('a', { class: 'button', href: address(work.id, other.id) }, `${words}: ${other.title}`);
 		page({ title: part.title || work.title, up: whole && passages(text).length === 1 ? { text: 'Library', to: './' } : { text: work.title, to: address(work.id) }, bar: passages(text).length > 1 },
 			whole && el('p', { class: 'muted' }, credit(work)),
-			el('article', { class: random && part.sections.length > 1 ? 'reading spotlight' : 'reading' }, ...sections),
+			el('article', { class: random && (part.sections.length > 1 || paragraph) ? 'reading spotlight' : 'reading' }, ...sections),
+			whole && passages(text).length === 1 && sourceOf(work),
 			!whole && el('div', { class: 'row part-links' }, beside(text.parts[index - 1], 'Back'), beside(text.parts[index + 1], 'Next')));
 		$('random').href = `?r=${encodeURIComponent(work.id)}&random`;
 
-		const target = id && id !== part.id && $(id);
+		const section = passage && $(passage);
+		const words = section && section.querySelectorAll('p, blockquote')[paragraph];
+		if (random && paragraph && words) { section.classList.add('partly'); words.classList.add('picked'); }
+		const target = paragraph ? words : passage !== part.id && section;
 		const returning = history.state?.y != null;
 		if (target && !returning) scrollTo(0, target.getBoundingClientRect().top + scrollY - $('reading-bar').offsetHeight - 8);  // clear of the bar
 		place = returning ? placeOnScreen() : target ? id : part.sections[0].id;
@@ -210,17 +232,19 @@
 
 	// ── Where you are: shown in the bar, and kept for next time ──
 	function showPlace() {
-		const section = part.sections.find(each => each.id === place) || part.sections[0];
+		const section = part.sections.find(each => each.id === split(place).passage) || part.sections[0];
 		$('place').textContent = label(section);
+		$('place').classList.toggle('place-name', !section.number);
 		if (wandering || passages(text).length < 2) return;
-		data.places[work.id] = { id: section.id, label: label(section) };
+		data.places[work.id] = { id: place, label: label(section) };
 		keep();
 	}
 	function placeOnScreen() {
 		const top = $('reading-bar').getBoundingClientRect().bottom + 40;
-		let here = part.sections[0].id;
-		for (const section of document.querySelectorAll('.reading > section')) { if (section.getBoundingClientRect().top > top) break; here = section.id; }
-		return here;
+		const above = list => [...list].filter(each => each.getBoundingClientRect().top <= top).length - 1;
+		const sections = document.querySelectorAll('.reading > section'), section = sections[Math.max(0, above(sections))];
+		const paragraph = above(section.querySelectorAll('p, blockquote'));  // the first needs no number
+		return section.id + (paragraph > 0 ? '/' + paragraph : '');
 	}
 	let waiting = 0;
 	addEventListener('scroll', () => {
