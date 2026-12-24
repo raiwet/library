@@ -231,7 +231,7 @@ const select = async (page, from, to = from) => (await page.waitForSelector('.re
 	getSelection().setBaseAndExtent(...spot(from), ...spot(to, true));
 }, [from, to]));
 const marks = page => page.locator('.reading mark').evaluateAll(list => list.map(mark => mark.textContent).join('|'));
-const button = page => page.locator('.toast.show button:visible');  // Highlight, Delete or Undo: one at a time
+const button = (page, name = /Highlight|Undo/) => page.locator('.toast.show button:visible', { hasText: name });  // at the bottom: Highlight, Note, Delete, Go there or Undo
 const kept = async (page, work) => Object.values((await stored(page, 'library-highlights')).highlights).filter(each => each.work === work);
 
 test('on a phone or a computer, words can be highlighted, found from the contents after a refresh, and taken away', async ({ page }) => {
@@ -253,8 +253,7 @@ test('on a phone or a computer, words can be highlighted, found from the content
 	expect(await marks(page)).toBe(words);
 
 	await page.locator('.reading mark').first().click();
-	await expect(button(page)).toHaveText('Delete');
-	await button(page).click();
+	await button(page, 'Delete').click();
 	await page.click('#ask-yes');
 	expect(await marks(page)).toBe('');
 	await expect(button(page)).toHaveText('Undo');
@@ -275,7 +274,7 @@ test('on a phone or a computer, a highlight can cross a note, italics and paragr
 	await button(page).click();
 	await expect.poll(async () => (await saved()).length).toBe(2);  // side by side isn't overlapping
 	await select(page, ['the-first-part', 0, first.slice(80, 95)]);
-	await expect(button(page)).toHaveText('Delete');  // already highlighted
+	await expect(button(page, 'Delete')).toBeVisible();  // already highlighted
 	await page.evaluate(first => {
 		const walker = document.createTreeWalker(document.querySelector('.reading p'), NodeFilter.SHOW_TEXT), nodes = [];
 		while (walker.nextNode()) nodes.push(walker.currentNode);
@@ -368,7 +367,7 @@ test('the Sheet reads well, and a highlight comes back exactly as it was', async
 	await page.reload();
 	await expect.poll(async () => (await kept(page, 'discourse-on-inequality')).map(each => each.id)).toEqual((await kept(other, 'discourse-on-inequality')).map(each => each.id));
 	await other.locator('.reading mark').first().click();
-	await button(other).click();
+	await button(other, 'Delete').click();
 	await other.click('#ask-yes');
 	await expect.poll(async () => (await sheet.dump()).Highlights.filter(row => row[0]).length, { timeout: 15000 }).toBe(1);
 	await page.reload();
@@ -396,11 +395,130 @@ test('someone who only reads sees nothing about saving', async ({ page }) => {
 	await page.goto('./');
 	for (const id of ['#sync-bar', '#nudge', '.safety-banner']) await expect(page.locator(id)).toBeHidden();
 	await add(page, 'Now there is something to save');
-	await expect(page.locator('#nudge')).toBeVisible();
+	await expect(page.locator('#nudge:visible, .safety-banner:visible')).toHaveCount(1);  // one reminder, not two
 	// The button for a tapped highlight goes when you scroll on, so it can't cover Settings
 	await page.setViewportSize({ width: 390, height: 500 });
 	await page.locator('.reading mark').last().click();
-	await expect(button(page)).toHaveText('Delete');
+	await expect(button(page, 'Delete')).toBeVisible();
 	await page.evaluate(() => scrollTo(0, 0));
 	await expect(page.locator('#picked')).not.toHaveClass(/show/);
+});
+
+test('on a phone or a computer, a note can be written on some words, read, changed and searched for in the Sheet', async ({ page, device }) => {
+	await sheet.reset();
+	const key = await sheet.key();
+	await page.goto('./?r=sonnet-130');
+	await connect(page, key);
+	await select(page, ['text', 0, 'Coral is far']);
+	await button(page, 'Note').click();
+	await expect(page.locator('#own-note-words')).toHaveText('Coral is far');
+	await expect(page.locator('#own-note-text')).toBeFocused();
+	await page.fill('#own-note-text', 'Not a compliment.\nOr is it?');
+	await page.keyboard.press('Escape');  // however it's closed, it's kept
+	await expect(page.locator('#toast-text')).toHaveText('Note saved.');
+	expect(await marks(page)).toBe('Coral is far');
+	await expect(page.locator('.reading mark.has-note')).toHaveCount(1);
+	await expect.poll(async () => JSON.stringify((await sheet.dump()).Highlights || ''), { timeout: 15000 }).toContain('Not a compliment.');
+
+	const other = await device();
+	await other.goto('./?r=sonnet-130');
+	await connect(other, key);
+	await other.locator('.reading mark').click();  // one with a note opens it
+	await expect(other.locator('#own-note-text')).toHaveValue('Not a compliment.\nOr is it?');
+	await other.fill('#own-note-text', '');
+	await other.click('#own-note [data-close]');
+	await expect(other.locator('#toast-text')).toHaveText('Note deleted.');
+	await button(other).click();  // Undo
+	await expect(other.locator('.reading mark.has-note')).toHaveCount(1);
+	await other.locator('.reading mark').click();
+	await other.click('#own-note-delete');
+	await other.click('#ask-yes');
+	await expect(other.locator('.reading mark')).toHaveCount(0);
+	await button(other).click();
+	await expect(other.locator('.reading mark.has-note')).toHaveCount(1);  // its note comes back with it
+});
+
+test('a note is kept if the page is left while it is open, shows in the contents, and stays when highlights join', async ({ page }) => {
+	await page.goto('./?r=meditations#4.3');
+	const words = (await page.locator('[id="4.3"] p').first().textContent()).slice(0, 60);
+	await select(page, ['4.3', 0, words.slice(0, 20)]);
+	await button(page, 'Note').click();
+	await page.fill('#own-note-text', 'Half a thought');
+	await page.evaluate(() => { Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });
+	await page.goto('./?r=sonnet-130');
+	await page.goto('./?r=meditations#4.3');
+	await page.locator('[id="4.3"] p').first().evaluate(paragraph => getSelection().selectAllChildren(paragraph));
+	await button(page).click();
+	await expect(page.locator('#toast-text')).toHaveText('Highlighted.');
+	expect((await kept(page, 'meditations')).map(each => each.note)).toEqual(['Half a thought']);
+	await page.click('#open-contents');
+	await page.click('#contents .contents-highlights summary');
+	await expect(page.locator('#contents .highlight-note')).toHaveText('Half a thought');
+});
+
+// ── Where you are, across devices ──
+const leave = page => page.evaluate(() => {  // switching to another app
+	for (const hidden of [true, false]) { Object.defineProperty(document, 'hidden', { value: hidden, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }
+});
+const placeInSheet = async book => { const [headers, ...rows] = (await sheet.dump())['Reading places'] || [[]]; return rows.find(row => row[0] === book)?.[headers.indexOf('Place')]; };
+
+test('a book continues where you left off on another device, and an old tab does not undo it', async ({ page, device }) => {
+	await sheet.reset();
+	const key = await sheet.key();
+	await page.goto('./?r=meditations');
+	await connect(page, key);
+	await page.goto('./?r=meditations#2.1');
+	await expect(page.locator('#place')).toHaveText('2.1');
+	await leave(page);
+	await expect.poll(() => placeInSheet('meditations'), { timeout: 15000 }).toBe('2.1');
+
+	const other = await device();
+	await other.goto('./?r=meditations');
+	await connect(other, key);
+	await expect(other.locator('.start')).toHaveText('Continue at 2.1');  // without a refresh
+	await other.goto('./?r=meditations#5.1');
+	await expect(other.locator('#place')).toHaveText('5.1');
+	await leave(other);
+	await expect.poll(() => placeInSheet('meditations'), { timeout: 15000 }).toBe('5.1');
+
+	await page.reload();  // the old tab, still at 2.1
+	await expect(page.locator('#picked-words')).toHaveText('On another device, you’re at 5.1');
+	await leave(page);
+	expect(await placeInSheet('meditations')).toBe('5.1');
+	await button(page, 'Go there').click();
+	await expect(page.locator('#place')).toHaveText('5.1');
+});
+
+test('what was read offline earlier does not replace what was read later elsewhere', async ({ page, device, context }) => {
+	await sheet.reset();
+	const key = await sheet.key();
+	await page.goto('./?r=meditations');
+	await connect(page, key);
+	const other = await device();
+	await other.goto('./?r=meditations');
+	await connect(other, key);
+	await page.route('https://script.google.com/**', route => route.abort());
+	await page.goto('./?r=meditations#3.1');
+	await leave(page);
+	await expect.poll(async () => (await stored(page, 'library-highlights')).queue.length).toBe(1);
+	await other.goto('./?r=meditations#6.1');
+	await leave(other);
+	await expect.poll(() => placeInSheet('meditations'), { timeout: 15000 }).toBe('6.1');
+	await page.unroute('https://script.google.com/**');
+	await page.evaluate(() => {  // two minutes go by
+		const saved = JSON.parse(localStorage.getItem('library-highlights'));
+		saved.queue.forEach(op => { op.queued -= 120000; });
+		localStorage.setItem('library-highlights', JSON.stringify(saved));
+	});
+	await page.goto('./?r=meditations');
+	await expect(page.locator('.start')).toHaveText('Continue at 6.1');
+	expect(await placeInSheet('meditations')).toBe('6.1');
+});
+
+test('a random passage can be the first paragraph of a chapter', async ({ page }) => {
+	await page.addInitScript(() => { Math.random = () => 0; });
+	await page.goto('./?r=walden&random');
+	await expect(page).toHaveURL(/#economy\/0$/);
+	await expect(page.locator('.partly > .picked')).toBeInViewport();
+	await expect(page.locator('.spotlight')).toHaveCount(1);
 });

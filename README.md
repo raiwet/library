@@ -44,7 +44,9 @@ He who is making progress[^1] has learned *something*. See also [the next one](1
 
 ## Highlights
 
-Select some words while reading and tap Highlight. They save in the browser first (`localStorage`, key `library-highlights`), then to a Google Sheet of your own, or a file, in a tab called "Highlights". This is the same saving every tracker uses; the Guide shows how to set it up. Where you left off in each book (key `library`) stays on the device.
+Select some words while reading and tap Highlight. They save in the browser first (`localStorage`, key `library-highlights`), then to a Google Sheet of your own, or a file, in a tab called "Highlights". Tap Note instead, or a highlight you've made, to write something about it; the note is part of the highlight. This is the same saving every tracker uses; the Guide shows how to set it up.
+
+Where you left off in each book (key `library`) goes to a "Reading places" tab, every half minute while you read and when you leave the page. Each place has the time you got there, and the latest wins on every device. Opening an old tab again doesn't count as reading.
 
 Each highlight remembers its paragraph, where its words start and end, and the words themselves. A small correction within a paragraph doesn't lose it. **Adding or taking out a whole paragraph in the middle of a passage does**, for highlights after it in that passage, since paragraphs are counted: they stay in the list, but aren't drawn on the page.
 

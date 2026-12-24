@@ -1,6 +1,7 @@
 // Works out highlights: which words are picked, where they are, and how they're drawn. app.js saves them.
-//   { id, work, made, passage, pieces: [{ at, from, to, text }] }
+//   { id, work, made, passage, note, pieces: [{ at, from, to, text }] }
 //       work, passage   which book, and its passage's number or name
+//       note   what you wrote about it, or nothing
 //       made   when, as an ISO date and time
 //       at     the paragraph, like economy/12: its passage, and which paragraph of it (0 is the first)
 //       from   where the words start and end in that paragraph, counted in letters without the note numbers
@@ -63,7 +64,7 @@ const Highlights = (() => {
 	const touches = (one, other) => one.pieces.some(piece => other.pieces.some(each => overlap(piece, each)));
 	const covers = (one, pieces) => pieces.every(piece => one.pieces.some(each => each.at === piece.at && each.from <= piece.from && each.to >= piece.to));
 
-	// Adds one to a list. Any it overlaps become part of it.
+	// Adds one to a list. Any it overlaps become part of it, with their notes.
 	function add(list, made) {
 		const pieces = made.pieces.map(piece => ({ ...piece })), joined = list.filter(each => touches(each, made));
 		for (const piece of joined.flatMap(each => each.pieces)) {
@@ -72,11 +73,12 @@ const Highlights = (() => {
 			if (piece.from < same.from) { same.text = piece.text.slice(0, same.from - piece.from) + same.text; same.from = piece.from; }
 			if (piece.to > same.to) { same.text += piece.text.slice(same.to - piece.from); same.to = piece.to; }
 		}
-		return [...list.filter(each => !joined.includes(each)), { ...made, pieces }];
+		return [...list.filter(each => !joined.includes(each)), { ...made, note: [...joined, made].map(each => each.note).filter(Boolean).join('\n\n'), pieces }];
 	}
 
 	// Draws one on the page. Words that have moved since are looked for in the same paragraph; if they're gone, nothing is drawn.
 	function draw(reading, highlight) {
+		let end = null;
 		for (const piece of highlight.pieces) {
 			const slash = piece.at.lastIndexOf('/'), section = document.getElementById(piece.at.slice(0, slash));
 			const paragraph = section && reading.contains(section) && paragraphsOf(section)[piece.at.slice(slash + 1)];
@@ -92,9 +94,11 @@ const Highlights = (() => {
 				mark.dataset.highlight = highlight.id;
 				words.replaceWith(mark);
 				mark.append(words);
+				end = mark;  // the last of it, where a note's sign goes
 			}
 			paragraph.normalize();  // no empty bits left behind
 		}
+		if (end && highlight.note) end.classList.add('has-note');
 	}
 	function erase(reading) {
 		for (const mark of reading.querySelectorAll('mark[data-highlight]')) mark.replaceWith(...mark.childNodes);

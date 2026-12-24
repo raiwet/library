@@ -37,6 +37,7 @@
 .contents-list a[aria-current] { background: var(--pill-bg); }
 @media (hover: hover) { .contents-list a:hover { background: color-mix(in srgb, var(--brand) 10%, transparent); } }
 .highlight-words { display: -webkit-box; min-width: 0; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+.highlight-note { display: block; margin-top: 0.25rem; color: var(--text-muted); font-size: 0.95em; white-space: pre-line; }
 .source { font-size: 0.95rem; }
 
 /* ── The bar at the top while reading ── */
@@ -61,10 +62,14 @@
 .spotlight section:not(.picked), .spotlight .partly > :not(.picked) { opacity: 0.22; }
 @media (prefers-reduced-motion: reduce) { .reading :is(section, p, blockquote) { transition: none; } }
 
+@media (max-width: 380px) { .reading-bar :is(button, .button) { padding-left: 0.85rem; padding-right: 0.85rem; } }  /* leaves room for a number like 1.15.2 */
+
 /* A highlight: the page's colour, behind the words */
 .reading mark { padding: 0.12em 0; border-radius: 3px; background: color-mix(in srgb, var(--brand) 28%, transparent); color: inherit; cursor: pointer; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 
-#picked-words { white-space: nowrap; }
+/* The end of one with a note: a small pencil */
+.reading mark.has-note::after { content: ""; display: inline-block; width: 0.8em; height: 0.8em; margin: 0 0.15em 0 0.3em; vertical-align: -0.05em; background: var(--brand); -webkit-mask: var(--pencil) center / contain no-repeat; mask: var(--pencil) center / contain no-repeat; --pencil: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.6' stroke-linejoin='round'%3E%3Cpath d='M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z'/%3E%3C/svg%3E"); }
+.own-note-words { margin-top: 0; padding-left: 0.9rem; border-left: 3px solid color-mix(in srgb, var(--brand) 45%, transparent); }
 
 /* A note's number: small, raised, and easy to tap (its tap area reaches past the number) */
 .note-number { position: relative; display: inline; min-height: 0; margin: 0 0.1em; padding: 0 0.25em; border: 0; border-radius: 6px; background: var(--pill-bg); color: var(--brand); font: 600 0.68em/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; vertical-align: 0.5em; }

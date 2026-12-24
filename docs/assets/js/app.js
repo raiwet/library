@@ -19,17 +19,46 @@
 	const siteName = document.title.replace(/^Library/, '');  // look.js adds the site's name when opened from there
 	const pickOne = list => list[Math.floor(Math.random() * list.length)];
 
-	// ── Where you left off, on this device only ──
-	let places = {};
+	// ── Where you left off: kept on this device, then in the Sheet ──
 	const readPlaces = () => { try { return JSON.parse(localStorage.getItem(PLACES_KEY)) || {}; } catch (e) { return {}; } };
-	places = readPlaces().places || {};
-	function keepPlace(id, left) {
-		places = { ...readPlaces().places, [id]: left };  // starts from what's saved now: another tab may have moved on in its own book
+	let places = readPlaces().places || {};
+	function keepPlaces(changed) {
+		places = { ...readPlaces().places, ...changed };  // starts from what's saved now: another tab may have moved on in its own book
 		try { localStorage.setItem(PLACES_KEY, JSON.stringify({ v: 1, places })); } catch (e) {}
+	}
+	// Reading on moves your place all the time, so it's sent every half minute, and when you leave the page
+	const unsent = new Set();
+	let sending = 0;
+	function keepPlace(book, left) {
+		if (places[book]?.id === left.id) return;  // only opened again (an old tab, say): that's not reading on
+		keepPlaces({ [book]: { ...left, updated: new Date().toISOString() } });
+		unsent.add(book);
+		if (!sending) sending = setTimeout(sendPlaces, 30000);
+	}
+	function sendPlaces() {
+		clearTimeout(sending);
+		sending = 0;
+		if (!unsent.size || !syncer.connected()) return;
+		catchUp();
+		for (const book of unsent) queuePlace(book);
+		unsent.clear();
+		keep();
+		syncer.run();
+	}
+	const queuePlace = book => syncer.queue({ type: 'place', id: book, queued: Date.now() }, true);
+	// What came back, beside what's here: whichever you got to last is where you are
+	const movedOn = new Set();  // books you've since read somewhere else, until they're next on the page
+	function comparePlaces(there) {
+		const newer = {};
+		places = readPlaces().places || {};
+		for (const [book, place] of Object.entries(there)) if (!places[book] || place.updated > (places[book].updated || '')) newer[book] = place;
+		for (const [book, place] of Object.entries(places)) if (!newer[book] && (!there[book] || (place.updated || '') > there[book].updated)) { queuePlace(book); unsent.delete(book); }
+		for (const [book, place] of Object.entries(newer)) if (place.id !== places[book]?.id) movedOn.add(book);
+		if (Object.keys(newer).length) keepPlaces(newer);
 	}
 
 	// ── Highlights: kept on this device, then in the Sheet ──
-	// { [id]: { id, work, made, passage, pieces } }: which book, when, its passage's number or name, and the words (see highlights.js)
+	// { [id]: { id, work, made, passage, note, pieces } }: which book, when, its passage's number or name, your note, and the words (see highlights.js)
 	const { data, keep } = saved(HIGHLIGHTS_KEY, { highlights: firstHighlights(), queue: [], lastSync: 0 });
 	// Before there was a Sheet, they were kept with the places, a list for each book
 	function firstHighlights() {
@@ -49,7 +78,7 @@
 		Object.assign(data, now);
 	}
 	addEventListener('storage', e => { if (e.key === HIGHLIGHTS_KEY) { catchUp(); redraw(); syncer.show(); } });
-	document.addEventListener('visibilitychange', () => { if (!document.hidden) { catchUp(); redraw(); } });
+	document.addEventListener('visibilitychange', () => { if (document.hidden) { keepNote(); sendPlaces(); } else { catchUp(); redraw(); } });
 
 	const connection = savedConnection(CONNECTION_KEY);
 	const syncer = ToolSync({
@@ -58,19 +87,24 @@
 		conn: connection,
 		toOps(op) {
 			if (op.type === 'save') return data.highlights[op.id] && saveRows(HighlightSheet.TABLE, HighlightSheet.COLUMNS, [HighlightSheet.row(data.highlights[op.id])]);
+			// One that couldn't be sent at the time (offline) may be behind by now: comparePlaces decides, once it's seen the Sheet's
+			if (op.type === 'place') return places[op.id] && Date.now() - op.queued < 60000 && saveRows(PlaceSheet.TABLE, PlaceSheet.COLUMNS, [PlaceSheet.row(op.id, places[op.id])]);
 			if (op.type === 'delete') return deleteRows(HighlightSheet.TABLE, 'Highlight ID', [op.id]);
 		},
-		pull: () => [HighlightSheet.TABLE],
-		apply(tables) { data.highlights = syncer.merge(HighlightSheet.fromTable(tables[HighlightSheet.TABLE]), data.highlights); },
+		pull: () => [HighlightSheet.TABLE, PlaceSheet.TABLE],
+		apply(tables) {
+			data.highlights = syncer.merge(HighlightSheet.fromTable(tables[HighlightSheet.TABLE]), data.highlights);
+			comparePlaces(PlaceSheet.fromTable(tables[PlaceSheet.TABLE]));
+		},
 		everything: () => Object.keys(data.highlights).map(id => ({ type: 'save', id })),
-		render: () => redraw(),
+		render() { redraw(); showMovedOn(); },
 		shown() {
 			$('sync-bar').hidden = !syncer.connected() && !syncer.problem;  // nothing to say to someone who only reads
 			settings.showNudge();
 			if (!Object.keys(data.highlights).length || document.querySelector('.safety-banner')) $('nudge').hidden = true;  // nothing to keep yet, or the backup reminder already says it
 		},
 	});
-	const settings = connectionSettings({ syncer, ...connection, syncing: 'Your highlights are syncing', staying: 'Your highlights stay here' });
+	const settings = connectionSettings({ syncer, ...connection, syncing: 'Your highlights and places are syncing', staying: 'Your highlights and places stay here' });
 
 	// ── What's showing ──
 	const texts = {};       // text files already read
@@ -121,6 +155,7 @@
 
 	async function show() {
 		offer();
+		places = readPlaces().places || {};
 		const mine = ++turn, params = new URLSearchParams(location.search), random = params.has('random');
 		const wanted = works.find(each => each.id === params.get('r')) || (random ? pickOne(works) : null);
 		if (!wanted) return showLibrary();
@@ -143,6 +178,7 @@
 		try { id = decodeURIComponent(location.hash.slice(1)); } catch (e) {}
 		const wantedPart = partWith(id) || (text.parts.length === 1 && passages(text).length === 1 ? text.parts[0] : null);
 		if (wantedPart) showPart(wantedPart, id, false); else showContents();
+		showMovedOn();  // in case the Sheet answered before the book opened
 	}
 
 	// A very long passage (a chapter of Walden) isn't something to read on the bus: one good-sized paragraph of it instead
@@ -213,25 +249,35 @@
 	// Your highlights, in the order they come in the book
 	function highlightList() {
 		const all = passages(text), order = at => { const { passage, paragraph } = split(at); return all.findIndex(section => section.id === passage) * 1e5 + paragraph; };
-		const list = highlights().map(each => ({ id: each.id, pieces: [...each.pieces].sort((a, b) => order(a.at) - order(b.at) || a.from - b.from) }))
+		const list = highlights().map(each => ({ id: each.id, note: each.note, pieces: [...each.pieces].sort((a, b) => order(a.at) - order(b.at) || a.from - b.from) }))
 			.sort((a, b) => order(a.pieces[0].at) - order(b.pieces[0].at) || a.pieces[0].from - b.pieces[0].from);
 		if (!list.length) return null;
 		const numberOf = at => all.find(section => section.id === split(at).passage)?.number;
 		return el('details', { class: 'contents-highlights' },
 			el('summary', { class: 'contents-part' }, el('span', {}, 'Highlights'), el('span', { class: 'muted' }, String(list.length))),
-			el('ol', { class: 'contents-list' }, ...list.map(({ id, pieces }) => el('li', {}, el('a', { href: address(work.id, pieces[0].at), 'data-highlight': id },
+			el('ol', { class: 'contents-list' }, ...list.map(({ id, note, pieces }) => el('li', {}, el('a', { href: address(work.id, pieces[0].at), 'data-highlight': id },
 				numberOf(pieces[0].at) && el('span', { class: 'contents-number' }, numberOf(pieces[0].at)),
-				el('span', { class: 'highlight-words' }, pieces.map(piece => piece.text).join(' ')))))));
+				el('span', {}, el('span', { class: 'highlight-words' }, pieces.map(piece => piece.text).join(' ')), note && el('span', { class: 'highlight-note' }, note)))))));
+	}
+	function startButton() {
+		const left = places[work.id];
+		return el('a', { class: 'button start', href: address(work.id, left ? left.id : text.parts[0].sections[0].id) }, left ? `Continue at ${left.label}` : 'Start reading');
+	}
+	// You've read further on another device: the contents page just says so; a page being read offers to go there
+	function showMovedOn() {
+		if (!work || !text || !movedOn.delete(work.id)) return;
+		const start = document.querySelector('.start'), left = places[work.id];
+		if (!part) { if (start) start.replaceWith(startButton()); return; }
+		if (!wandering && left.id !== place) offer({ 'go-on': () => { offer(); go(address(work.id, left.id)); } }, `On another device, you’re at ${left.label}`);
 	}
 	function showContents() {
 		part = null;
 		place = '';
-		const left = places[work.id], first = text.parts[0].sections[0];
 		page({ title: work.title, up: { text: 'Library', to: './' } },
 			el('p', { class: 'muted' }, credit(work), el('br'), length(text)),
 			work.about && el('p', {}, work.about),
 			el('div', { class: 'row' },
-				el('a', { class: 'button start', href: address(work.id, left ? left.id : first.id) }, left ? `Continue at ${left.label}` : 'Start reading'),
+				startButton(),
 				el('a', { class: 'button', href: `?r=${encodeURIComponent(work.id)}&random` }, 'Random passage')),
 			el('div', { class: 'contents' }, ...contents()),
 			sourceOf(work));
@@ -269,7 +315,7 @@
 	function showPart(wanted, id, random) {
 		part = wanted;
 		wandering = random;
-		const index = text.parts.indexOf(part), whole = text.parts.length === 1, { passage, paragraph } = split(id);
+		const index = text.parts.indexOf(part), whole = text.parts.length === 1, { passage, paragraph } = split(id), oneParagraph = random && id.includes('/');  // even its first, 0
 		const sections = part.sections.map(section => el('section', { id: section.id, class: section.id === passage && random ? 'picked' : undefined },
 			(section.number || section.title) && el('h2', {},
 				section.number && el('a', { class: 'passage-number', href: address(work.id, section.id), 'aria-label': `${section.number}, link to this passage` }, section.number),
@@ -278,7 +324,7 @@
 		const beside = (other, words) => other && el('a', { class: 'button', href: address(work.id, other.id) }, `${words}: ${other.title}`);
 		page({ title: part.title || work.title, up: whole && passages(text).length === 1 ? { text: 'Library', to: './' } : { text: work.title, to: address(work.id) }, bar: passages(text).length > 1 },
 			whole && el('p', { class: 'muted' }, credit(work), el('br'), length(text)),
-			el('article', { class: random && (part.sections.length > 1 || paragraph) ? 'reading spotlight' : 'reading' }, ...sections),
+			el('article', { class: random && (part.sections.length > 1 || oneParagraph) ? 'reading spotlight' : 'reading' }, ...sections),
 			whole && passages(text).length === 1 && sourceOf(work),
 			!whole && el('div', { class: 'row part-links' }, beside(text.parts[index - 1], 'Back'), beside(text.parts[index + 1], 'Next')));
 		$('random').href = `?r=${encodeURIComponent(work.id)}&random`;
@@ -288,13 +334,13 @@
 
 		const section = passage && $(passage);
 		const words = section && section.querySelectorAll('p, blockquote')[paragraph];
-		if (random && paragraph && words) { section.classList.add('partly'); words.classList.add('picked'); }
+		if (oneParagraph && words) { section.classList.add('partly'); words.classList.add('picked'); }
 		const target = (aim && document.querySelector(`mark[data-highlight="${aim}"]`)) || (paragraph ? words : passage !== part.id && section);
 		aim = '';
 		const returning = history.state?.y != null;
 		if (target && !returning) scrollTo(0, target.getBoundingClientRect().top + scrollY - $('reading-bar').offsetHeight - 8);  // clear of the bar
 		place = returning ? placeOnScreen() : target ? id : part.sections[0].id;
-		showPlace();
+		showPlace(returning);
 	}
 
 	// The rest is faded around a random passage, until a tap or Esc
@@ -304,9 +350,9 @@
 		const number = e.target.closest('[data-note]');
 		const mark = e.target.closest('mark[data-highlight]');
 		if (number) showNote(number.dataset.note);
-		else if (mark && getSelection().isCollapsed && !document.querySelector('.spotlight')) return offerRemove(mark.dataset.highlight);
+		else if (mark && getSelection().isCollapsed && !document.querySelector('.spotlight')) return data.highlights[mark.dataset.highlight]?.note ? openNote(mark.dataset.highlight) : offerChanges(mark.dataset.highlight);
 		else if (e.target.closest('.reading') && !e.target.closest('a')) clearSpotlight();
-		if (offered === 'Delete' && getSelection().isCollapsed && !e.target.closest('#picked, dialog')) offer();  // a tap anywhere else
+		if ((offered === 'highlight' || offered === 'place') && getSelection().isCollapsed && !e.target.closest('#picked, dialog')) offer();  // a tap anywhere else
 	});
 
 	// ── Notes, in a pop-up ──
@@ -349,58 +395,93 @@
 		return kept;
 	}
 
-	// The button at the bottom: Highlight for words just selected, Delete for a highlight that's been tapped
-	let offered = '', offeredAt = 0;  // which button, and how far down the page it was
-	function offer(words = '', button, action) {
-		offered = button || '';
+	// The buttons at the bottom: Highlight and Note for words just selected, Note and Delete for a highlight that's
+	// been tapped, or Go there. actions: { 'the button's ID': what it does }. With none, it goes.
+	let offered = '', offeredAt = 0;  // what for, and how far down the page it was
+	function offer(actions, words = '') {
+		offered = !actions ? '' : actions.highlight ? 'selection' : actions.delete ? 'highlight' : 'place';
 		offeredAt = scrollY;
-		$('picked').classList.toggle('show', !!button);
-		$('picked').inert = !button;
-		if (!button) return;
+		$('picked').classList.toggle('show', !!actions);
+		$('picked').inert = !actions;
+		if (!actions) return;
 		$('toast').classList.remove('show');  // they share the same spot
 		$('picked-words').textContent = words;
-		for (const [id, name] of [['highlight', 'Highlight'], ['delete', 'Delete']]) { $(id).hidden = name !== button; $(id).onclick = action; }
+		$('picked-words').hidden = !words;
+		for (const button of $('picked').querySelectorAll('button')) { button.hidden = !actions[button.id]; button.onclick = actions[button.id]; }
 	}
-	function offerRemove(id) {
-		offer('Your highlight', 'Delete', () => {
-			const highlight = data.highlights[id];
-			if (!highlight) return offer();
-			const words = HighlightSheet.words(highlight).replace(/\s+/g, ' ');
-			askDelete('highlight', {
-				name: words.length > 160 ? words.slice(0, 160).trim() + '…' : words, done: 'Highlight deleted.',
-				remove() { offer(); catchUp(); changeHighlights([], [highlight]); },
-				restore() { catchUp(); changeHighlights([highlight], []); },
-			});
+	const offerChanges = id => offer({ 'write-note': () => { offer(); openNote(id); }, delete: () => deleteHighlight(id) });
+	const inShort = highlight => { const words = HighlightSheet.words(highlight).replace(/\s+/g, ' '); return words.length > 160 ? words.slice(0, 160).trim() + '…' : words; };
+	function deleteHighlight(id) {
+		const highlight = data.highlights[id];
+		if (!highlight) return offer();
+		askDelete('highlight', {
+			name: inShort(highlight), details: highlight.note && 'Its note goes too.', done: 'Highlight deleted.',
+			remove() { offer(); catchUp(); changeHighlights([], [highlight]); },
+			restore() { catchUp(); changeHighlights([highlight], []); },
 		});
 	}
-	function highlightThese(pieces) {
+	function highlightThese(pieces, withNote) {
 		getSelection().removeAllRanges();
 		offer();
 		catchUp();
 		const section = passages(text).find(each => each.id === split(pieces[0].at).passage);
-		const before = highlights(), after = Highlights.add(before, { id: Tracker.newId(), work: work.id, made: new Date().toISOString(), passage: label(section), pieces });
+		const before = highlights(), after = Highlights.add(before, { id: Tracker.newId(), work: work.id, made: new Date().toISOString(), passage: label(section), note: '', pieces });
 		const made = after.at(-1), joined = before.filter(each => !after.includes(each));
 		if (HighlightSheet.words(made).length > HighlightSheet.LONGEST) return say('That’s too much for one highlight. Try a shorter part.');
-		if (changeHighlights([made], joined)) say('Highlighted.', () => { catchUp(); changeHighlights(joined, [made]); });
+		if (!changeHighlights([made], joined)) return;
+		if (withNote) openNote(made.id); else say('Highlighted.', () => { catchUp(); changeHighlights(joined, [made]); });
 	}
+
+	// ── Your note on a highlight ── It's kept however the pop-up is closed, so nothing typed is lost.
+	let noting = null;  // the highlight whose note is open
+	function openNote(id) {
+		noting = data.highlights[id];
+		if (!noting) return;
+		$('own-note-words').textContent = inShort(noting);
+		$('own-note-text').value = noting.note || '';
+		$('own-note').showModal();
+		if (!noting.note) $('own-note-text').focus();  // one that's there is for reading first
+	}
+	// Gives back what it was before, if it's changed
+	function keepNote() {
+		if (!noting) return null;
+		const note = $('own-note-text').value.trim();
+		if (note === (noting.note || '')) return null;
+		catchUp();
+		const before = noting;
+		noting = { ...(data.highlights[before.id] || before), note };
+		return changeHighlights([noting], []) ? before : null;
+	}
+	$('own-note').addEventListener('close', () => {
+		const before = keepNote();
+		noting = null;
+		if (before) say(data.highlights[before.id].note ? 'Note saved.' : 'Note deleted.', () => { catchUp(); changeHighlights([before], []); });
+	});
+	$('own-note-delete').addEventListener('click', () => {
+		const id = noting.id;
+		keepNote();
+		noting = null;  // so closing says nothing
+		$('own-note').close();
+		deleteHighlight(id);
+	});
 	let choosing = 0;
 	document.addEventListener('selectionchange', () => {
 		clearTimeout(choosing);
 		choosing = setTimeout(() => {  // once it's settled; the wait also lets a tap on the button land, on phones that drop the selection first
 			const pieces = part ? Highlights.selected(reading()) : [];
-			if (!pieces.length) { if (offered === 'Highlight') offer(); return; }
+			if (!pieces.length) { if (offered === 'selection') offer(); return; }
 			const already = highlights().find(each => Highlights.covers(each, pieces));
-			if (already) offerRemove(already.id); else offer('Selected words', 'Highlight', () => highlightThese(pieces));
+			if (already) offerChanges(already.id); else offer({ highlight: () => highlightThese(pieces), 'write-note': () => highlightThese(pieces, true) });
 		}, 300);
 	});
 	$('picked').addEventListener('pointerdown', e => e.preventDefault());  // so the selection stays while the button is tapped
 
 	// ── Where you are: shown in the bar, and kept for next time ──
-	function showPlace() {
+	function showPlace(returning) {
 		const section = part.sections.find(each => each.id === split(place).passage) || part.sections[0];
 		$('place').textContent = label(section);
 		$('place').classList.toggle('place-name', !section.number);
-		if (wandering || passages(text).length < 2) return;
+		if (returning || wandering || passages(text).length < 2) return;  // coming back to a page, or an old tab opening again, isn't reading on
 		keepPlace(work.id, { id: place, label: label(section) });
 	}
 	function placeOnScreen() {
@@ -412,7 +493,7 @@
 	}
 	let waiting = 0;
 	addEventListener('scroll', () => {
-		if (offered === 'Delete' && Math.abs(scrollY - offeredAt) > 80 && !document.querySelector('dialog[open]')) offer();  // it could cover something further down
+		if (offered === 'highlight' && Math.abs(scrollY - offeredAt) > 80 && !document.querySelector('dialog[open]')) offer();  // it could cover something further down
 		clearTimeout(waiting);
 		waiting = setTimeout(() => {
 			rememberScroll();
