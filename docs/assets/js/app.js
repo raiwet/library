@@ -74,7 +74,8 @@
 		const wanted = works.find(each => each.id === params.get('r')) || (random ? pickOne(works) : null);
 		if (!wanted) return showLibrary();
 		let read;
-		try { read = await load(wanted); } catch (e) { if (mine === turn) showProblem(wanted); return; }
+		const slow = setTimeout(() => { if (mine === turn) $('page').replaceChildren(el('p', { class: 'muted', role: 'status' }, `Opening ${wanted.title}…`)); }, 400);  // a long book on a slow connection
+		try { read = await load(wanted); } catch (e) { if (mine === turn) showProblem(wanted); return; } finally { clearTimeout(slow); }
 		if (mine !== turn) return;
 		work = wanted;
 		text = read;

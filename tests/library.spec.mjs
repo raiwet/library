@@ -192,3 +192,14 @@ test('on a phone, a note\u2019s number stays beside its word', async ({ page }) 
 	expect(alone).toEqual([]);
 	expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
+
+test.describe('a slow connection', () => {
+	test.use({ serviceWorkers: 'block' });
+	test('says it is opening a book, then shows it', async ({ page }) => {
+		await page.route('**/texts/books/leviathan.txt', async route => { await new Promise(done => setTimeout(done, 1500)); await route.continue(); });
+		await page.goto('./?r=leviathan');
+		await expect(page.locator('#page')).toContainText('Opening Leviathan');
+		await expect(page.locator('#title')).toHaveText('Leviathan');
+		await expect(page.locator('#page')).not.toContainText('Opening');
+	});
+});
