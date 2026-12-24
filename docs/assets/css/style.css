@@ -1,0 +1,65 @@
+/* The Library's own colours and reading page. look.js swaps in the site's colours when you come from raiwet.ca. */
+@layer tool {  /* after the shared layers, before states (see tool.css) */
+
+:where(html) { --brand: #8a4a24; }
+@media (prefers-color-scheme: dark) { :where(html) { --brand: #e3a47c; } }
+
+/* Back to the book, or to the library */
+.up-link { display: inline-flex; align-items: center; gap: 0.3rem; min-height: 44px; font-size: 1rem; text-decoration: none; }
+.up-link svg { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.up-link + h1 { margin-top: 0; }
+#page > * + * { margin-top: 1rem; }
+
+/* ── The list ── */
+.work-list { margin: 0; padding: 0; list-style: none; }
+.work { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem 1rem; padding: 0.9rem 0; border-top: 1px solid var(--pill-bg); }
+.work h2 { margin: 0; font-size: 1.25rem; }
+.work p { margin: 0; }
+.work .button { min-height: 38px; }
+
+/* ── Contents ── */
+.contents > * { display: block; margin: 0; border-top: 1px solid var(--pill-bg); }
+.contents > :first-child { border-top: 0; }
+.contents-part { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 48px; font-size: 1.05rem; font-weight: 600; text-decoration: none; cursor: pointer; }
+.contents > a.contents-part { display: flex; }
+.contents-part::-webkit-details-marker { display: none; }
+.contents-part .muted { margin-left: auto; font-weight: 400; }
+.contents summary::after { content: ""; flex: none; width: 8px; height: 8px; margin: -4px 5px 0 0; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.contents details[open] > summary::after { margin-top: 4px; transform: rotate(-135deg); }
+.contents .contents-list { margin: 0 0 0.8rem; padding: 0; list-style: none; }
+.contents-list li { margin: 0; }
+.contents-list a { display: flex; gap: 0.8rem; min-height: 44px; box-sizing: border-box; padding: 0.55rem 0.7rem; border-radius: 12px; line-height: 1.5; text-decoration: none; }
+.contents-number { flex: none; min-width: 2.8rem; color: var(--brand); font-weight: 600; font-variant-numeric: tabular-nums; }
+.contents-words { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.contents a[aria-current] { color: var(--brand); }
+.contents-list a[aria-current] { background: var(--pill-bg); }
+@media (hover: hover) { .contents-list a:hover { background: color-mix(in srgb, var(--brand) 10%, transparent); } }
+.source { font-size: 0.95rem; }
+
+/* ── The bar at the top while reading ── */
+.reading-bar { display: flex; align-items: center; justify-content: space-between; gap: 0.8rem; }
+.reading-bar :is(button, .button) { flex: none; gap: 0.5rem; min-height: 40px; }
+.reading-bar svg { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+.place { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-muted); font-size: 1rem; font-variant-numeric: tabular-nums; }
+
+/* ── The text ── */
+.reading-bar + #page { margin-top: 2rem; }
+.reading { font-family: ui-serif, "Iowan Old Style", Palatino, "Palatino Linotype", Georgia, "Times New Roman", serif; }
+.reading section { transition: opacity 0.25s; }
+.reading section + section { margin-top: 2.2rem; }
+.reading h2 { display: flex; align-items: baseline; gap: 0.7rem; margin: 0; font-size: 1.2rem; line-height: 1.4; }
+.reading .passage-number { flex: none; color: var(--brand); text-decoration: none; font-variant-numeric: tabular-nums; }
+.reading p, .reading blockquote { font-size: 1.15rem; line-height: 1.7; white-space: pre-wrap; overflow-wrap: break-word; }  /* pre-wrap: a poem's lines and indents, as typed */
+.reading section > h2 + * { margin-top: 0.4rem; }
+.tool blockquote { margin: 1rem 0 0; padding-left: 1.1rem; border-left: 3px solid var(--pill-bg); }
+.spotlight section:not(.picked) { opacity: 0.22; }
+@media (prefers-reduced-motion: reduce) { .reading section { transition: none; } }
+
+/* A note's number: small, raised, and easy to tap (its tap area reaches past the number) */
+.note-number { position: relative; display: inline; min-height: 0; margin: 0 0.1em; padding: 0 0.25em; border: 0; border-radius: 6px; background: var(--pill-bg); color: var(--brand); font: 600 0.68em/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; vertical-align: 0.5em; }
+.tool .note-number { min-height: 0; }
+.note-number::after { content: ""; position: absolute; inset: -9px -7px; }
+.part-links { justify-content: space-between; margin-top: 2.6rem; }
+#note-body :is(p, blockquote) { margin-bottom: 0; font-size: 1.05rem; line-height: 1.65; white-space: pre-wrap; overflow-wrap: break-word; }
+
+}

@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<!--
+	Library: raiwet.ca/library/
+	Books and poems, one plain text file each, read on one page.
+
+	The list is in assets/js/library.js and the texts are in texts/. To add one, see
+	the top of library.js. This page and app.js don't need to change.
+
+	remember.js isn't used: it keeps one scroll position for the whole tool, and here
+	every book and part has its own (app.js keeps it with the address).
+-->
+<html lang="en">
+	<head>
+		<meta charset="utf-8">
+		<meta http-equiv="Content-Security-Policy" content="default-src 'none'; manifest-src 'self'; worker-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; form-action 'none'; base-uri 'none'">
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+		<title>Library</title>
+		<meta name="description" content="Books and poems worth keeping, easy to read and free of clutter.">
+		<!-- How the link looks when shared (Teams, Outlook, Messages, LinkedIn…) -->
+		<meta property="og:type" content="website">
+		<meta property="og:site_name" content="Michael Raiwet">
+		<meta property="og:locale" content="en_CA">
+		<meta property="og:url" content="https://raiwet.ca/library/">
+		<meta property="og:title" content="Library">
+		<meta property="og:description" content="Books and poems worth keeping, easy to read and free of clutter.">
+		<meta property="og:image" content="https://raiwet.ca/library/assets/png/share.png">
+		<meta property="og:image:width" content="1200">
+		<meta property="og:image:height" content="630">
+		<meta property="og:image:alt" content="Library icon">
+		<meta name="twitter:card" content="summary_large_image">
+
+		<link rel="icon" type="image/png" sizes="192x192" href="assets/png/icon.png">  <!-- home screens need a PNG -->
+		<link rel="icon" type="image/svg+xml" href="assets/svg/icon.svg">
+		<link rel="apple-touch-icon" href="assets/png/icon.png">
+		<link rel="manifest" href="manifest.webmanifest">  <!-- installable as an app -->
+		<meta name="theme-color" content="#8a4a24">
+		<link rel="stylesheet" href="/projects/assets/css/2026-12-23/scroll.css">
+		<link rel="stylesheet" href="/projects/assets/css/2026-12-23/tool.css">
+		<link rel="stylesheet" href="/projects/assets/css/2026-12-23/popup.css">
+		<script defer src="/projects/assets/js/2026-12-23/popup.js"></script>  <!-- the Guide, contents and notes pop-ups -->
+		<link rel="stylesheet" href="assets/css/style.css">
+		<script src="/projects/assets/js/2026-12-23/store.js"></script>  <!-- a second copy of what's saved on this device -->
+		<script src="/projects/assets/js/2026-12-23/look.js"></script>  <!-- the site's look, when opened from raiwet.ca -->
+		<script src="/projects/assets/js/2026-12-23/guide.js" defer></script>  <!-- the Guide: contents on the left, topics on the right -->
+		<script src="/projects/assets/js/2026-12-23/install.js" defer></script>  <!-- works offline, and can be installed -->
+		<script src="/projects/assets/js/2026-12-23/pin.js" defer></script>  <!-- the reading bar stays at the top -->
+	</head>
+	<body>
+		<nav class="nav" id="site-nav" data-logo></nav>
+
+		<main class="tool">
+			<img class="logo" src="assets/svg/icon.svg" alt="">
+			<a class="up-link" id="up" href="./" hidden><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span id="up-text">Library</span></a>
+			<h1 id="title">Library</h1>
+			<div class="pin reading-bar" id="reading-bar" hidden>
+				<button type="button" id="open-contents"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg><span>Contents</span></button>
+				<span class="place" id="place"></span>
+				<a class="button" id="random" href="?random">Random</a>
+			</div>
+			<div id="page"><noscript>This page needs JavaScript to show the books.</noscript></div>
+
+			<div class="foot">
+				<button type="button" id="open-guide"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></svg><span>Guide</span></button>
+			</div>
+
+			<dialog id="contents" aria-labelledby="contents-title">
+				<div class="dialog-head"><h2 id="contents-title">Contents</h2><button type="button" data-close>Done</button></div>
+				<div class="dialog-body contents" id="contents-body"></div>
+			</dialog>
+			<dialog id="note" class="small-dialog" aria-labelledby="note-title">
+				<div class="dialog-head"><h2 id="note-title">Note</h2><button type="button" data-close>Done</button></div>
+				<div class="dialog-body" id="note-body"></div>
+			</dialog>
+			<dialog id="guide" aria-labelledby="guide-title">
+				<div class="dialog-head"><h2 id="guide-title">Guide</h2><button type="button" data-close>Done</button></div>
+				<div class="dialog-body">
+					<section class="part">
+						<h3>Reading</h3>
+						<dl>
+							<dt>Contents</dt><dd>Tap a part to see its passages, then a passage to go to it. While you read, the Contents button at the top opens the same list.</dd>
+							<dt>Notes</dt><dd>Tap a small number in the text to see its note.</dd>
+							<dt>Where you left off</dt><dd>Each book remembers the passage you were reading on this device. Tap Continue to go back to it.</dd>
+						</dl>
+					</section>
+					<section class="part">
+						<h3>Random passage</h3>
+						<p>Shows one passage with the rest faded. Tap the text to bring the rest back. It doesn't change where you left off.</p>
+						<p>To open one from an iPhone shortcut, add <b>Open URLs</b> with one of these:</p>
+						<ul>
+							<li><code>https://raiwet.ca/library/?r=meditations&amp;random</code> for one book</li>
+							<li><code>https://raiwet.ca/library/?random</code> for anything here</li>
+						</ul>
+					</section>
+					<section class="part">
+						<h3>Sharing a passage</h3>
+						<p>Every passage has its own address. Tap its number, then copy the address or share the page.</p>
+					</section>
+					<section class="part">
+						<h3>Reading offline</h3>
+						<p>A book you've opened on this device opens again without a connection.</p>
+					</section>
+					<section class="part">
+						<h3>Privacy</h3>
+						<p>Where you left off is saved on your device. It's never sent anywhere.</p>
+					</section>
+				</div>
+			</dialog>
+		</main>
+		<script src="assets/js/library.js"></script>  <!-- the list of books and poems: edit it there -->
+		<script src="assets/js/text.js"></script>
+		<script src="assets/js/app.js"></script>
+	</body>
+</html>

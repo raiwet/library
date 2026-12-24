@@ -1,6 +1,74 @@
-# library
-I am frequently upset while taking the bus when I observe reckless driving and fellow commuters who "hop the line" and get on the bus not in the order they arrived at the bus stop. These are generally silly things to be upset about, and I have been thinking I should read a passage from Meditations by Marcus Aurelius in these situations. I had an idea to split the Meditations into a text file and use a iOS Shortcut to randomly select and present a passage each time the Shortcut is ran. I found a few copies online and tested a few which worked pretty well, until I decided I would also like to view footnotes for each passage. My first thought was just to include each footnote in the same line that is comma delimited (in this case I would use a "|"). This would have worked okay, but its presentation in the Shortcut output was not attractive. I then thought I should make it a webpage and randomly select an anchor link. 
+# Library
 
-Before I even got started, I found an already completed project by [Simon Vreeman](https://vreeman.com/) that would get me 98% of the way there. I also found he's shared other works that I might encorporate at a later date as well. A big thanks to Simon for his beautiful webpage. 
+Books and poems worth keeping, easy to read and free of clutter. Each one is a plain text file; one page reads them all.
 
-I intend to eventually add other short stories and poems that I love and keep a personal web collection to reference. I think the web is by far the best place to read content and in a different world, where the web wasn't destroyed with advertising, etc. ebooks would have been web first and not tied to poorly supported formats, DRM, apps, and so on.
+Live at **[raiwet.ca/library](https://raiwet.ca/library/)**, served by GitHub Pages from `docs/`.
+
+## Why it exists
+
+I get upset on the bus over reckless driving and people hopping the line. These are silly things to be upset about, and a passage from the *Meditations* helps. This began as an iOS Shortcut that showed a random one, and grew into a place for writing I love. The web is the best place to read, without advertising, DRM or an app.
+
+It began with [Simon Vreeman's](https://vreeman.com/) beautiful web editions. Thank you, Simon.
+
+## Adding a book or poem
+
+1. Save its text as `docs/texts/books/ID.md` or `docs/texts/poems/ID.md`.
+2. Add a block for it to the list in `docs/assets/js/library.js`.
+
+A poem is just its lines, typed the way they should look: a blank line between verses, and spaces at the start of a line to indent it. A book adds headings and notes:
+
+```
+# Book 1
+
+## 1.1 Of progress
+
+He who is making progress[^1] has learned *something*. See also [the next one](1.2).
+
+> A quotation
+
+[^1]: What the note says.
+```
+
+`#` starts a part, which gets its own page. `##` starts a passage, and its number is its address (`?r=ID#1.1`). The top of `library.js` has the rest. The tests check every file for notes and links that go nowhere.
+
+**Only add what's free to share.** In Canada that's most writing whose author *and translator* died before 1972. Newer translations of old books are still under copyright.
+
+## Addresses
+
+| Address | What it opens |
+| --- | --- |
+| `/library/?r=meditations` | A book's contents |
+| `/library/?r=meditations#2.5` | A passage |
+| `/library/?r=meditations&random` | A random passage from one book (for Shortcuts) |
+| `/library/?random` | A random passage from anything here |
+
+## Files
+
+| File | What it is |
+| --- | --- |
+| `docs/texts/` | The books and poems |
+| `docs/assets/js/library.js` | The list of them |
+| `docs/assets/js/text.js` | Reads a text file |
+| `docs/assets/js/app.js` | The pages |
+| `docs/assets/css/style.css` | This tool's own styles |
+| `docs/index.html` | The page, with the Guide |
+
+## Where the texts came from
+
+George Long's translations of the *Meditations* (1862) and the *Discourses* (1877), with his notes, from [Standard Ebooks](https://standardebooks.org/), whose work on them is released under CC0. Passage numbers in the *Meditations* follow the printed editions of Long's translation.
+
+## Tests
+
+They run on GitHub after every push. To run them on your own computer (needs Node):
+
+```
+cd tests
+git clone https://github.com/raiwet/raiwet.github.io .site
+npm ci
+npx playwright install chromium
+npx playwright test
+```
+
+## Shared files
+
+It loads files shared by all the tools from the main site (raiwet.github.io), by dated release. This one uses **2026-12-23**. To move it to a newer one, change the date in `docs/index.html` and `docs/sw.js`. It doesn't use `remember.js`, because each part of each book keeps its own place (see `app.js`).
