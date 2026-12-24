@@ -67,6 +67,10 @@
 /* A highlight: the page's colour, behind the words */
 .reading mark { padding: 0.12em 0; border-radius: 3px; background: color-mix(in srgb, var(--brand) 28%, transparent); color: inherit; cursor: pointer; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 
+/* The buttons for words you've selected, or a highlight you've tapped */
+#picked button:not([hidden]) { display: inline-flex; align-items: center; gap: 0.4rem; }
+#picked svg { width: 1.05em; height: 1.05em; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+
 /* The end of one with a note: a small pencil */
 .reading mark.has-note::after { content: ""; display: inline-block; width: 0.8em; height: 0.8em; margin: 0 0.15em 0 0.3em; vertical-align: -0.05em; background: var(--brand); -webkit-mask: var(--pencil) center / contain no-repeat; mask: var(--pencil) center / contain no-repeat; --pencil: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.6' stroke-linejoin='round'%3E%3Cpath d='M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z'/%3E%3C/svg%3E"); }
 .own-note-words { margin-top: 0; padding-left: 0.9rem; border-left: 3px solid color-mix(in srgb, var(--brand) 45%, transparent); }
