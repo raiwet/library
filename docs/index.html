@@ -63,6 +63,8 @@
 				<button type="button" id="open-guide"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></svg><span>Guide</span></button>
 			</div>
 
+			<div class="toast" id="toast" role="status" inert><span id="toast-text"></span><button type="button" id="toast-action"></button></div>  <!-- highlights: the shared message, from tool.css -->
+
 			<dialog id="contents" aria-labelledby="contents-title">
 				<div class="dialog-head"><h2 id="contents-title">Contents</h2><button type="button" data-close>Done</button></div>
 				<div class="dialog-body contents" id="contents-body"></div>
@@ -83,6 +85,12 @@
 						</dl>
 					</section>
 					<section class="part">
+						<h3>Highlights</h3>
+						<p>Select some words while you read, then tap <b>Highlight</b> at the bottom. On a phone, touch and hold a word, then drag the ends. To take a highlight away, tap it, then <b>Remove</b>.</p>
+						<p>A book's highlights are at the top of its contents. Tap one to go to it.</p>
+						<p>They're kept on this device only, so your phone and computer each have their own. Clearing this site's data in the browser removes them.</p>
+					</section>
+					<section class="part">
 						<h3>Random passage</h3>
 						<p>The button is on each book's contents, and at the top while you read. It shows one passage with the rest faded. Tap the text to bring the rest back. It doesn't change where you left off.</p>
 						<p>To open one from an iPhone shortcut, add <b>Open URLs</b> with one of these:</p>
@@ -101,13 +109,14 @@
 					</section>
 					<section class="part">
 						<h3>Privacy</h3>
-						<p>Where you left off is saved on your device. It's never sent anywhere.</p>
+						<p>Where you left off and your highlights are saved on your device. They're never sent anywhere.</p>
 					</section>
 				</div>
 			</dialog>
 		</main>
 		<script src="assets/js/library.js"></script>  <!-- the list of books and poems: edit it there -->
 		<script src="assets/js/text.js"></script>
+		<script src="assets/js/highlights.js"></script>
 		<script src="assets/js/app.js"></script>
 	</body>
 </html>

@@ -19,10 +19,15 @@
 	const siteName = document.title.replace(/^Library/, '');  // look.js adds the site's name when opened from there
 	const pickOne = list => list[Math.floor(Math.random() * list.length)];
 
-	// ── Where you left off, kept on this device ──
-	let data = { v: 1, places: {} };
-	try { data = { ...data, ...JSON.parse(localStorage.getItem(STORAGE_KEY)) }; } catch (e) {}
-	const keep = () => { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch (e) {} };
+	// ── Where you left off, and highlights: kept on this device ──
+	const saved = () => { try { return { v: 1, places: {}, highlights: {}, ...JSON.parse(localStorage.getItem(STORAGE_KEY)) }; } catch (e) { return { v: 1, places: {}, highlights: {} }; } };
+	let data = saved();
+	// Starts from what's saved now, so a second tab's highlights aren't lost. Says whether it was kept.
+	function change(edit) {
+		data = saved();
+		edit(data);
+		try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); return true; } catch (e) { return false; }
+	}
 
 	// ── What's showing ──
 	const texts = {};       // text files already read
@@ -31,6 +36,7 @@
 	let part = null;        // the part of it on the page, or null for its contents
 	let place = '';         // the passage at the top of the screen, and which paragraph of it
 	let wandering = false;  // looking at a random passage, which doesn't change where you left off
+	let aim = '';           // the highlight to go to, from the contents
 	let turn = 0;           // so a slow file can't show up over a newer page
 
 	async function load(wanted) {
@@ -63,6 +69,7 @@
 		if (to.origin !== location.origin || to.pathname !== location.pathname) return;
 		e.preventDefault();
 		document.querySelectorAll('dialog[open]').forEach(dialog => dialog.close());
+		aim = link.dataset.highlight || '';
 		go(to.href);
 	});
 	addEventListener('popstate', () => show());
@@ -70,6 +77,8 @@
 	if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 
 	async function show() {
+		data = saved();
+		offer();
 		const mine = ++turn, params = new URLSearchParams(location.search), random = params.has('random');
 		const wanted = works.find(each => each.id === params.get('r')) || (random ? pickOne(works) : null);
 		if (!wanted) return showLibrary();
@@ -136,9 +145,18 @@
 		page({ title: wanted.title, up: { text: 'Library', to: './' } }, el('p', {}, navigator.onLine ? 'This one couldn’t be opened.' : 'You’re offline, and this one hasn’t been opened on this device before.'), el('div', { class: 'row' }, again));
 	}
 
+	// How long it takes to read, at 240 words a minute
+	function length(of) {
+		const words = Text.count(of), minutes = words / 240, hours = minutes / 60;
+		const time = minutes < 1 ? 'Under a minute' : minutes < 1.5 ? 'About a minute' : minutes < 55 ? `About ${Math.round(minutes)} minutes`
+			: hours < 1.25 ? 'About an hour' : `About ${hours < 10 ? String(Math.round(hours * 2) / 2).replace('.5', '½') : Math.round(hours)} hours`;
+		const rough = 10 ** Math.max(0, String(words).length - 2);
+		return `${time} to read${words < 1000 ? '' : ` (${(Math.round(words / rough) * rough).toLocaleString('en-CA')} words)`}`;
+	}
+
 	// ── A book's contents, on its own page and in the pop-up while reading ──
 	function contents() {
-		return text.parts.map(each => {
+		return [highlightList(), ...text.parts.map(each => {
 			const numbers = each.sections.some(section => section.number);
 			const here = text.parts.length === 1 || each === part || (!part && data.places[work.id] && each === partWith(data.places[work.id].id));
 			if (each.sections.length === 1) return el('a', { class: 'contents-part', href: address(work.id, each.id), 'aria-current': here && 'true' }, each.title || work.title);
@@ -148,14 +166,27 @@
 					el('span', { class: 'contents-words' }, Text.plain(section.title) || Text.plain((section.blocks[0] || { text: '' }).text).slice(0, 120))))));
 			return el('details', { open: here || undefined },
 				el('summary', { class: 'contents-part' }, el('span', {}, each.title), el('span', { class: 'muted' }, String(each.sections.length))), list);
-		});
+		})].filter(Boolean);
+	}
+	// Your highlights, in the order they come in the book
+	function highlightList() {
+		const all = passages(text), order = at => { const { passage, paragraph } = split(at); return all.findIndex(section => section.id === passage) * 1e5 + paragraph; };
+		const list = (data.highlights[work.id] || []).map(each => ({ id: each.id, pieces: [...each.pieces].sort((a, b) => order(a.at) - order(b.at) || a.from - b.from) }))
+			.sort((a, b) => order(a.pieces[0].at) - order(b.pieces[0].at) || a.pieces[0].from - b.pieces[0].from);
+		if (!list.length) return null;
+		const numberOf = at => all.find(section => section.id === split(at).passage)?.number;
+		return el('details', { class: 'contents-highlights' },
+			el('summary', { class: 'contents-part' }, el('span', {}, 'Highlights'), el('span', { class: 'muted' }, String(list.length))),
+			el('ol', { class: 'contents-list' }, ...list.map(({ id, pieces }) => el('li', {}, el('a', { href: address(work.id, pieces[0].at), 'data-highlight': id },
+				numberOf(pieces[0].at) && el('span', { class: 'contents-number' }, numberOf(pieces[0].at)),
+				el('span', { class: 'highlight-words' }, pieces.map(piece => piece.text).join(' ')))))));
 	}
 	function showContents() {
 		part = null;
 		place = '';
 		const left = data.places[work.id], first = text.parts[0].sections[0];
 		page({ title: work.title, up: { text: 'Library', to: './' } },
-			el('p', { class: 'muted' }, credit(work)),
+			el('p', { class: 'muted' }, credit(work), el('br'), length(text)),
 			work.about && el('p', {}, work.about),
 			el('div', { class: 'row' },
 				el('a', { class: 'button start', href: address(work.id, left ? left.id : first.id) }, left ? `Continue at ${left.label}` : 'Start reading'),
@@ -164,6 +195,7 @@
 			sourceOf(work));
 	}
 	$('open-contents').addEventListener('click', () => {
+		data = saved();
 		$('contents-body').replaceChildren(...contents());
 		$('contents-title').textContent = work.title;
 		$('contents').showModal();
@@ -204,16 +236,19 @@
 			...paragraphs(section.blocks)));
 		const beside = (other, words) => other && el('a', { class: 'button', href: address(work.id, other.id) }, `${words}: ${other.title}`);
 		page({ title: part.title || work.title, up: whole && passages(text).length === 1 ? { text: 'Library', to: './' } : { text: work.title, to: address(work.id) }, bar: passages(text).length > 1 },
-			whole && el('p', { class: 'muted' }, credit(work)),
+			whole && el('p', { class: 'muted' }, credit(work), el('br'), length(text)),
 			el('article', { class: random && (part.sections.length > 1 || paragraph) ? 'reading spotlight' : 'reading' }, ...sections),
 			whole && passages(text).length === 1 && sourceOf(work),
 			!whole && el('div', { class: 'row part-links' }, beside(text.parts[index - 1], 'Back'), beside(text.parts[index + 1], 'Next')));
 		$('random').href = `?r=${encodeURIComponent(work.id)}&random`;
 
+		drawHighlights();
+
 		const section = passage && $(passage);
 		const words = section && section.querySelectorAll('p, blockquote')[paragraph];
 		if (random && paragraph && words) { section.classList.add('partly'); words.classList.add('picked'); }
-		const target = paragraph ? words : passage !== part.id && section;
+		const target = (aim && document.querySelector(`mark[data-highlight="${aim}"]`)) || (paragraph ? words : passage !== part.id && section);
+		aim = '';
 		const returning = history.state?.y != null;
 		if (target && !returning) scrollTo(0, target.getBoundingClientRect().top + scrollY - $('reading-bar').offsetHeight - 8);  // clear of the bar
 		place = returning ? placeOnScreen() : target ? id : part.sections[0].id;
@@ -225,7 +260,9 @@
 	document.addEventListener('keydown', e => { if (e.key === 'Escape' && !document.querySelector('dialog[open]')) clearSpotlight(); });
 	document.addEventListener('click', e => {
 		const number = e.target.closest('[data-note]');
+		const mark = e.target.closest('mark[data-highlight]');
 		if (number) showNote(number.dataset.note);
+		else if (mark && getSelection().isCollapsed && !document.querySelector('.spotlight')) offerRemove(mark.dataset.highlight);
 		else if (e.target.closest('.reading') && !e.target.closest('a')) clearSpotlight();
 	});
 
@@ -238,14 +275,58 @@
 		if (!$('note').open) $('note').showModal();
 	}
 
+	// ── Highlights: select some words, and a button to keep them comes up at the bottom ──
+	const reading = () => document.querySelector('.reading');
+	const highlights = () => data.highlights[work.id] || [];
+	let offering = 0, asked = false;
+	function drawHighlights() {
+		Highlights.erase(reading());
+		for (const each of highlights()) Highlights.draw(reading(), each);
+	}
+	// One message at the bottom, with one button. With no words, it goes.
+	function offer(words, button, action, seconds) {
+		clearTimeout(offering);
+		asked = !!seconds;  // it stays for its time, whatever's selected
+		$('toast').classList.toggle('show', !!words);
+		$('toast').inert = !words;
+		if (!words) return;
+		$('toast-text').textContent = words;
+		$('toast-action').textContent = button;
+		$('toast-action').onclick = () => { offer(); action(); };
+		if (seconds) offering = setTimeout(offer, seconds * 1000);
+	}
+	// Puts a new list in place of this book's, and offers to put the old one back
+	function setHighlights(edit, words) {
+		const id = work.id;
+		let before;
+		const kept = change(now => { before = now.highlights[id] || []; now.highlights[id] = edit(before); });
+		if (part) drawHighlights();
+		if (words) offer(kept ? words : 'This browser didn’t save it', 'Undo', () => { if (work && work.id === id) setHighlights(() => before); }, 6);
+	}
+	const offerRemove = id => offer('Your highlight', 'Remove', () => setHighlights(list => list.filter(each => each.id !== id), 'Highlight removed'), 6);
+	let choosing = 0;
+	document.addEventListener('selectionchange', () => {
+		clearTimeout(choosing);
+		choosing = setTimeout(() => {  // once it's settled; the wait also lets a tap on the button land, on phones that drop the selection first
+			const pieces = part ? Highlights.selected(reading()) : [];
+			if (!pieces.length) { if (!asked) offer(); return; }
+			const already = highlights().find(each => Highlights.covers(each, pieces));
+			if (already) return offerRemove(already.id);
+			offer('Selected words', 'Highlight', () => {
+				getSelection().removeAllRanges();
+				setHighlights(list => Highlights.add(list, { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), made: new Date().toISOString(), pieces }), 'Highlighted');
+			});
+		}, 300);
+	});
+	$('toast').addEventListener('pointerdown', e => e.preventDefault());  // so the selection stays while the button is tapped
+
 	// ── Where you are: shown in the bar, and kept for next time ──
 	function showPlace() {
 		const section = part.sections.find(each => each.id === split(place).passage) || part.sections[0];
 		$('place').textContent = label(section);
 		$('place').classList.toggle('place-name', !section.number);
 		if (wandering || passages(text).length < 2) return;
-		data.places[work.id] = { id: place, label: label(section) };
-		keep();
+		change(now => { now.places[work.id] = { id: place, label: label(section) }; });
 	}
 	function placeOnScreen() {
 		const top = $('reading-bar').getBoundingClientRect().bottom + 40;

@@ -42,6 +42,10 @@ He who is making progress[^1] has learned *something*. See also [the next one](1
 | `/library/?r=meditations&random` | A random passage from one book (for Shortcuts) |
 | `/library/?random` | A random passage from anything here |
 
+## Highlights
+
+Select some words while reading and tap Highlight. They're saved in the browser (`localStorage`, key `library`), so each device has its own. Each one remembers its paragraph, where its words start and end, and the words themselves, so a small correction to a text file doesn't lose it. Adding or removing whole paragraphs or passages can, since paragraphs are counted.
+
 ## Files
 
 | File | What it is |
@@ -49,6 +53,7 @@ He who is making progress[^1] has learned *something*. See also [the next one](1
 | `docs/texts/` | The books and poems |
 | `docs/assets/js/library.js` | The list of them |
 | `docs/assets/js/text.js` | Reads a text file |
+| `docs/assets/js/highlights.js` | Works out highlights: which words, where they are, and drawing them |
 | `docs/assets/js/app.js` | The pages |
 | `docs/assets/css/style.css` | This tool's own styles |
 | `docs/index.html` | The page, with the Guide |

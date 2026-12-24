@@ -203,3 +203,109 @@ test.describe('a slow connection', () => {
 		await expect(page.locator('#page')).not.toContainText('Opening');
 	});
 });
+
+// ── Highlights ──
+// Selects from one place in the text to another: [passage, paragraph, words to start at, words to end at]
+const select = (page, from, to = from) => page.evaluate(([from, to]) => {
+	const spot = ([passage, paragraph, words], end) => {
+		const walker = document.createTreeWalker(document.getElementById(passage).querySelectorAll('p, blockquote')[paragraph], NodeFilter.SHOW_TEXT);
+		while (walker.nextNode()) { const at = walker.currentNode.data.indexOf(words); if (at >= 0) return [walker.currentNode, at + (end ? words.length : 0)]; }
+		throw new Error(`"${words}" isn't there`);
+	};
+	getSelection().setBaseAndExtent(...spot(from), ...spot(to, true));
+}, [from, to]);
+const marks = page => page.locator('.reading mark').evaluateAll(list => list.map(mark => mark.textContent).join('|'));
+const button = page => page.locator('#toast.show #toast-action');
+
+test('on a phone or a computer, words can be highlighted, found from the contents after a refresh, and taken away', async ({ page }) => {
+	await page.goto('./?r=meditations#4.3');
+	await expect(page.locator('#toast')).not.toHaveClass(/show/);
+	const words = (await page.locator('[id="4.3"] p').first().innerText()).slice(0, 30).trim();
+	await select(page, ['4.3', 0, words]);
+	await expect(button(page)).toHaveText('Highlight');
+	await button(page).click();
+	expect(await marks(page)).toBe(words);
+	await expect(button(page)).toHaveText('Undo');
+
+	await page.goto('./?r=meditations');
+	await expect(page.locator('.contents > :first-child summary')).toHaveText(/Highlights\s*1/);
+	await page.click('.contents-highlights summary');
+	await expect(page.locator('.contents-highlights a')).toContainText('4.3');
+	await page.click('.contents-highlights a');
+	await expect(page.locator('.reading mark').first()).toBeInViewport();
+	expect(await marks(page)).toBe(words);
+
+	await page.locator('.reading mark').first().click();
+	await expect(button(page)).toHaveText('Remove');
+	await button(page).click();
+	expect(await marks(page)).toBe('');
+	await expect(button(page)).toHaveText('Undo');
+	await button(page).click();
+	expect(await marks(page)).toBe(words);
+});
+
+test('on a phone or a computer, a highlight can cross a note, italics and paragraphs, and one that overlaps joins it', async ({ page }) => {
+	await page.goto('./?r=discourse-on-inequality#the-first-part');
+	const before = await page.locator('.reading').innerText();
+	const [first, second] = await page.locator('.reading p').evaluateAll(list => list.slice(0, 2).map(each => each.textContent));
+	await select(page, ['the-first-part', 0, first.slice(100, 120)], ['the-first-part', 1, second.slice(0, 40)]);
+	await button(page).click();
+	await expect(page.locator('#toast-text')).toHaveText('Highlighted');
+	await select(page, ['the-first-part', 0, first.slice(50, 70)], ['the-first-part', 0, first.slice(90, 100)]);
+	await expect(button(page)).toHaveText('Highlight');
+	const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('library')).highlights['discourse-on-inequality']);
+	await button(page).click();
+	await expect.poll(async () => (await saved()).length).toBe(2);  // side by side isn't overlapping
+	await select(page, ['the-first-part', 0, first.slice(80, 95)]);
+	await expect(button(page)).toHaveText('Remove');  // already highlighted
+	await page.evaluate(first => {
+		const walker = document.createTreeWalker(document.querySelector('.reading p'), NodeFilter.SHOW_TEXT), nodes = [];
+		while (walker.nextNode()) nodes.push(walker.currentNode);
+		getSelection().setBaseAndExtent(nodes[0], 10, nodes.at(-1), 5);
+	}, first);
+	await expect(button(page)).toHaveText('Highlight');
+	await button(page).click();
+	await expect.poll(async () => (await saved()).length).toBe(1);
+	const [one] = await saved();
+	for (const piece of one.pieces) expect([first, second][piece.at.split('/')[1]].slice(piece.from, piece.to)).toBe(piece.text);
+	expect(await page.locator('.reading').innerText()).toBe(before);  // the words themselves never change
+	// Across a note's number
+	await page.goto('./?r=notes-from-underground#1.1');
+	const noted = page.locator('.reading p').filter({ has: page.locator('.note-number') }).first();
+	await noted.evaluate(paragraph => getSelection().selectAllChildren(paragraph));
+	await button(page).click();
+	const [across] = await page.evaluate(() => JSON.parse(localStorage.getItem('library')).highlights['notes-from-underground']);
+	expect(across.pieces[0].text).not.toMatch(/\d/);
+	await expect(noted.locator('mark .note-number')).toHaveCount(0);
+	await noted.locator('.note-number').click();
+	await expect(page.locator('#note')).toBeVisible();
+});
+
+test('on a phone or a computer, a poem can be highlighted across its lines, and the highlight is there after a refresh', async ({ page }) => {
+	await page.goto('./?r=sonnet-130');
+	await select(page, ['text', 0, 'Coral is far'], ['text', 0, 'If snow be white']);
+	await button(page).click();
+	await page.reload();
+	await expect(page.locator('.reading mark')).toHaveCount(2);
+	expect(await marks(page)).toBe('Coral is far more red than her lips’ red;|If snow be white');
+});
+
+test('highlights made in another tab are kept', async ({ page, context }) => {
+	await page.goto('./?r=meditations#2.1');
+	const other = await context.newPage();
+	await other.goto('./?r=meditations#2.1');
+	const [first, second] = [0, 40].map(at => page.locator('[id="2.1"] p').first().evaluate((each, at) => each.textContent.slice(at, at + 20).trim(), at));
+	await select(other, ['2.1', 0, await first]);
+	await button(other).click();
+	await expect(other.locator('.reading mark')).toHaveCount(1);
+	await select(page, ['2.1', 0, await second]);
+	await button(page).click();
+	await expect(page.locator('.reading mark')).toHaveCount(2);
+});
+
+test('each book and poem says how long it takes to read', async ({ page }) => {
+	await page.goto('./?r=the-brothers-karamazov');
+	await expect(page.locator('#page')).toContainText(/About \d\d hours to read \(3\d0,000 words\)/);
+	await page.goto('./?r=sonnet-130');
+	await expect(page.locator('#page')).toContainText('Under a minute to read');
+});

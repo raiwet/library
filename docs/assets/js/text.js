@@ -3,6 +3,7 @@
 //                       a block is one paragraph or quotation: { quote, text }
 //   Text.pieces(text)   the words of a block, in pieces: { text }, { italic: pieces }, { note } or { link, words: pieces }
 //   Text.plain(text)    the words alone
+//   Text.count(read)    how many words a file has, without its notes
 const Text = (() => {
 	'use strict';
 	const NUMBER = /^\d+(\.\d+)*[a-z]?$/;
@@ -65,6 +66,8 @@ const Text = (() => {
 	const words = list => list.map(piece => piece.text || words(piece.italic || piece.words || [])).join('');
 	function plain(text) { return words(pieces(text)); }
 
-	return { read, pieces, plain };
+	const count = ({ parts }) => parts.flatMap(part => part.sections).flatMap(section => section.blocks).reduce((sum, block) => sum + (plain(block.text).match(/[^\s—]+/g) || []).length, 0);
+
+	return { read, pieces, plain, count };
 })();
 if (typeof module !== 'undefined') module.exports = Text;  // for the tests
