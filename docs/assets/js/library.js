@@ -40,6 +40,16 @@ const categories = [
 const works = [
 	// Books
 	{
+		id: "the-brothers-karamazov",
+		category: "books",
+		title: "The Brothers Karamazov",
+		author: "Fyodor Dostoevsky",
+		translator: "Constance Garnett",
+		year: "1912",
+		about: "Three brothers, a murdered father, and whether life means anything without God. The Grand Inquisitor is chapter 5.5. Written in 1880.",
+		source: { name: "Standard Ebooks", link: "https://standardebooks.org/ebooks/fyodor-dostoevsky/the-brothers-karamazov/constance-garnett" },
+	},
+	{
 		id: "civil-disobedience",
 		category: "books",
 		title: "Civil Disobedience and Other Essays",
@@ -79,6 +89,26 @@ const works = [
 		source: { name: "Standard Ebooks", link: "https://standardebooks.org/ebooks/boethius/the-consolation-of-philosophy/h-r-james" },
 	},
 	{
+		id: "crime-and-punishment",
+		category: "books",
+		title: "Crime and Punishment",
+		author: "Fyodor Dostoevsky",
+		translator: "Constance Garnett",
+		year: "1914",
+		about: "A poor student decides he has the right to kill, then has to live with it. Written in 1866.",
+		source: { name: "Standard Ebooks", link: "https://standardebooks.org/ebooks/fyodor-dostoevsky/crime-and-punishment/constance-garnett" },
+	},
+	{
+		id: "demons",
+		category: "books",
+		title: "Demons",
+		author: "Fyodor Dostoevsky",
+		translator: "Constance Garnett",
+		year: "1916",
+		about: "Radical ideas take hold of a small town and turn it violent. Written in 1873.",
+		source: { name: "Standard Ebooks", link: "https://standardebooks.org/ebooks/fyodor-dostoevsky/demons/constance-garnett" },
+	},
+	{
 		id: "discourses",
 		category: "books",
 		title: "Discourses",
@@ -107,6 +137,16 @@ const works = [
 		year: "1877",
 		about: "A short handbook of the main ideas in the Discourses, made to keep close by.",
 		source: { name: "Standard Ebooks", link: "https://standardebooks.org/ebooks/epictetus/short-works/george-long" },
+	},
+	{
+		id: "the-house-of-the-dead",
+		category: "books",
+		title: "The House of the Dead",
+		author: "Fyodor Dostoevsky",
+		translator: "Constance Garnett",
+		year: "1915",
+		about: "Life in a Siberian prison camp, drawn from Dostoevsky’s own four years in one. Written in 1862.",
+		source: { name: "Standard Ebooks", link: "https://standardebooks.org/ebooks/fyodor-dostoevsky/the-house-of-the-dead/constance-garnett" },
 	},
 	{
 		id: "leviathan",
@@ -146,6 +186,16 @@ const works = [
 		year: "1906",
 		about: "What a good life is, and how character, habit and friendship make one.",
 		source: { name: "Standard Ebooks", link: "https://standardebooks.org/ebooks/aristotle/nicomachean-ethics/f-h-peters" },
+	},
+	{
+		id: "notes-from-underground",
+		category: "books",
+		title: "Notes from Underground",
+		author: "Fyodor Dostoevsky",
+		translator: "Constance Garnett",
+		year: "1918",
+		about: "A bitter, clever man argues that people aren’t ruled by reason. Short, and the best place to start. Written in 1864.",
+		source: { name: "Standard Ebooks", link: "https://standardebooks.org/ebooks/fyodor-dostoevsky/notes-from-underground/constance-garnett" },
 	},
 	{
 		id: "on-liberty",
