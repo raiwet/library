@@ -12,7 +12,7 @@ const { works, categories } = new Function(fs.readFileSync('../docs/assets/js/li
 // Checks each text file, so a slip while adding one shows up here
 for (const work of works) test(`${work.title}: its file reads properly`, () => {
 	expect(categories.map(each => each.id)).toContain(work.category);
-	const file = fs.readFileSync(`../docs/texts/${work.category}/${work.id}.md`, 'utf8');
+	const file = fs.readFileSync(`../docs/texts/${work.category}/${work.id}.txt`, 'utf8');
 	const { parts, notes } = Text.read(file);
 	expect(parts.length).toBeGreaterThan(0);
 	const sections = parts.flatMap(part => part.sections), addresses = new Set([...parts, ...sections].map(each => each.id));
@@ -30,7 +30,7 @@ for (const work of works) test(`${work.title}: its file reads properly`, () => {
 });
 
 test('every passage of the Meditations is there, in order', () => {
-	const { parts } = Text.read(fs.readFileSync('../docs/texts/books/meditations.md', 'utf8'));
+	const { parts } = Text.read(fs.readFileSync('../docs/texts/books/meditations.txt', 'utf8'));
 	expect(parts.map(part => part.sections.length)).toEqual([17, 17, 16, 51, 36, 59, 75, 61, 42, 38, 39, 36]);
 	parts.forEach((part, i) => expect(part.sections.map(section => section.id)).toEqual(part.sections.map((_, j) => `${i + 1}.${j + 1}`)));
 });
@@ -124,7 +124,7 @@ test.describe('poems', () => {
 	test('a poem opens straight away, with its lines and indents as typed', async ({ page }) => {
 		const list = fs.readFileSync('../docs/assets/js/library.js', 'utf8') + '\nworks.push({ id: "test-poem", category: "poems", title: "Test Poem", author: "Nobody" });';
 		await page.route('**/library.js', route => route.fulfill({ contentType: 'text/javascript', body: list }));
-		await page.route('**/texts/poems/test-poem.md', route => route.fulfill({ body: fs.readFileSync('files/test-poem.md') }));
+		await page.route('**/texts/poems/test-poem.txt', route => route.fulfill({ body: fs.readFileSync('files/test-poem.txt') }));
 		await page.goto('./');
 		await page.click('.choices label:has-text("Poems")');
 		await expect(page.locator('.work')).toHaveCount(1);

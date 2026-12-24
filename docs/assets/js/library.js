@@ -2,12 +2,13 @@
 // LIBRARY: the list of what's on raiwet.ca/library
 // ─────────────────────────────────────────────
 // Each book or poem is one plain text file, in the folder named for its category:
-//   texts/books/meditations.md
-//   texts/poems/ID.md
+//   texts/books/meditations.txt
+//   texts/poems/ID.txt
+// (They end in .txt because GitHub Pages turns .md files into web pages.)
 //
 // TO ADD ONE: put its text file in the right folder, then copy a { … } block below.
 //
-//   id          its file's name without .md, also used in its address: raiwet.ca/library/?r=ID
+//   id          its file's name without .txt, also used in its address: raiwet.ca/library/?r=ID
 //   category    an id from `categories`: which folder it's in, and which button it's under
 //   title       its name
 //   author      who wrote it

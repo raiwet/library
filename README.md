@@ -12,7 +12,7 @@ It began with [Simon Vreeman's](https://vreeman.com/) beautiful web editions. Th
 
 ## Adding a book or poem
 
-1. Save its text as `docs/texts/books/ID.md` or `docs/texts/poems/ID.md`.
+1. Save its text as `docs/texts/books/ID.txt` or `docs/texts/poems/ID.txt`.
 2. Add a block for it to the list in `docs/assets/js/library.js`.
 
 A poem is just its lines, typed the way they should look: a blank line between verses, and spaces at the start of a line to indent it. A book adds headings and notes:

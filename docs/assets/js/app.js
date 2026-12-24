@@ -34,7 +34,7 @@
 
 	async function load(wanted) {
 		if (!texts[wanted.id]) {
-			const reply = await fetch(`texts/${wanted.category}/${wanted.id}.md`);
+			const reply = await fetch(`texts/${wanted.category}/${wanted.id}.txt`);
 			if (!reply.ok) throw new Error(reply.status);
 			texts[wanted.id] = Text.read(await reply.text());
 		}
