@@ -404,7 +404,25 @@ test('someone who only reads sees nothing about saving', async ({ page }) => {
 	await expect(page.locator('#picked')).not.toHaveClass(/show/);
 });
 
-test('on a phone or a computer, a note can be written on some words, read, changed and searched for in the Sheet', async ({ page, device }) => {
+test.describe('with the offline helper off', () => {
+	// WebKit's tests can't send its requests to the stand-in Sheet. A real iPhone has nothing standing in.
+	test.use({ serviceWorkers: 'block' });
+	test('on a phone or a computer, a note can be written on some words, and reaches the Sheet', async ({ page }) => {
+		await sheet.reset();
+		await page.goto('./?r=sonnet-130');
+		await connect(page, await sheet.key());
+		await select(page, ['text', 0, 'Coral is far']);
+		await button(page, 'Note').click();
+		await page.fill('#own-note-text', 'Not a compliment.');
+		await page.click('#own-note [data-close]');
+		await expect(page.locator('#toast-text')).toHaveText('Note saved.');
+		await expect.poll(async () => JSON.stringify((await sheet.dump()).Highlights || ''), { timeout: 15000 }).toContain('Not a compliment.');
+		await page.locator('.reading mark').click();
+		await expect(page.locator('#own-note-text')).toHaveValue('Not a compliment.');
+	});
+});
+
+test('a note reaches another device, and can be read, changed and undone there', async ({ page, device }) => {
 	await sheet.reset();
 	const key = await sheet.key();
 	await page.goto('./?r=sonnet-130');
