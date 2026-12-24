@@ -7,7 +7,7 @@ export default defineConfig({
 	testDir: '.',
 	testIgnore: /\/\.(site|spending)\//,  // other repos' copies
 	timeout: 60000,
-	workers: 1,
+	workers: 1,  // one stand-in Sheet, shared
 	retries: process.env.CI ? 1 : 0,
 	reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : 'list',
 	use: {
@@ -23,5 +23,6 @@ export default defineConfig({
 	],
 	webServer: [
 		{ command: `node ${SITE}/tests/kit/serve.mjs`, url: `http://localhost:8174/${SLUG}/`, reuseExistingServer: !process.env.CI, env: { SITE: `${SITE}/docs`, TOOL: '../docs', SLUG, PORT: '8174' } },
+		{ command: `node ${SITE}/tests/kit/fakesheet.cjs ${SITE}/docs/projects/assets/js/2026-12-23/sheet-script.gs`, url: 'http://localhost:8171/dump', reuseExistingServer: !process.env.CI },
 	],
 });

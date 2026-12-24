@@ -1,5 +1,6 @@
 // Works out highlights: which words are picked, where they are, and how they're drawn. app.js saves them.
-//   { id, made, pieces: [{ at, from, to, text }] }
+//   { id, work, made, passage, pieces: [{ at, from, to, text }] }
+//       work, passage   which book, and its passage's number or name
 //       made   when, as an ISO date and time
 //       at     the paragraph, like economy/12: its passage, and which paragraph of it (0 is the first)
 //       from   where the words start and end in that paragraph, counted in letters without the note numbers

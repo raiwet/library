@@ -1,10 +1,26 @@
 // The Library's tests
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
-import { test, expect, toolTests } from './.site/tests/kit/common.mjs';
+import { test, expect, trackerTests, stored, sheet, connect } from './.site/tests/kit/common.mjs';
 const Text = createRequire(import.meta.url)('../docs/assets/js/text.js');
 
-toolTests({ name: 'Library' });
+// Adds a highlight whose words are its label: a line of its own at the end of a poem, selected and kept
+// (each on its own line number, as different words in a real text would be)
+let lines = 1;
+async function add(page, label) {
+	if (!await page.locator('.reading').count()) await page.goto('./?r=sonnet-130');
+	await page.locator('.reading p').first().waitFor();
+	await page.evaluate(([label, lines]) => {
+		const section = document.querySelector('.reading section');
+		while (section.querySelectorAll('p').length <= lines) section.append(document.createElement('p'));
+		section.lastChild.textContent = label;
+		getSelection().selectAllChildren(section.lastChild);
+	}, [label, lines++]);
+	await page.click('#picked.show #highlight');
+	await expect(page.locator('#toast-text')).toHaveText('Highlighted.');
+}
+const labels = async page => Object.values((await stored(page, 'library-highlights'))?.highlights || {}).map(each => each.pieces.map(piece => piece.text).join(' '));
+trackerTests({ name: 'Library', store: 'library-highlights', backup: 'safety', add, labels, open: page => page.locator('.reading mark').last().click() });
 
 // The list, as the page sees it
 const { works, categories } = new Function(fs.readFileSync('../docs/assets/js/library.js', 'utf8') + '; return { works, categories };')();
@@ -215,11 +231,12 @@ const select = async (page, from, to = from) => (await page.waitForSelector('.re
 	getSelection().setBaseAndExtent(...spot(from), ...spot(to, true));
 }, [from, to]));
 const marks = page => page.locator('.reading mark').evaluateAll(list => list.map(mark => mark.textContent).join('|'));
-const button = page => page.locator('#toast.show #toast-action');
+const button = page => page.locator('.toast.show button:visible');  // Highlight, Delete or Undo: one at a time
+const kept = async (page, work) => Object.values((await stored(page, 'library-highlights')).highlights).filter(each => each.work === work);
 
 test('on a phone or a computer, words can be highlighted, found from the contents after a refresh, and taken away', async ({ page }) => {
 	await page.goto('./?r=meditations#4.3');
-	await expect(page.locator('#toast')).not.toHaveClass(/show/);
+	await expect(page.locator('.toast.show')).toHaveCount(0);
 	const words = (await page.locator('[id="4.3"] p').first().innerText()).slice(0, 30).trim();
 	await select(page, ['4.3', 0, words]);
 	await expect(button(page)).toHaveText('Highlight');
@@ -236,8 +253,9 @@ test('on a phone or a computer, words can be highlighted, found from the content
 	expect(await marks(page)).toBe(words);
 
 	await page.locator('.reading mark').first().click();
-	await expect(button(page)).toHaveText('Remove');
+	await expect(button(page)).toHaveText('Delete');
 	await button(page).click();
+	await page.click('#ask-yes');
 	expect(await marks(page)).toBe('');
 	await expect(button(page)).toHaveText('Undo');
 	await button(page).click();
@@ -250,14 +268,14 @@ test('on a phone or a computer, a highlight can cross a note, italics and paragr
 	const [first, second] = await page.locator('.reading p').evaluateAll(list => list.slice(0, 2).map(each => each.textContent));
 	await select(page, ['the-first-part', 0, first.slice(100, 120)], ['the-first-part', 1, second.slice(0, 40)]);
 	await button(page).click();
-	await expect(page.locator('#toast-text')).toHaveText('Highlighted');
+	await expect(page.locator('#toast-text')).toHaveText('Highlighted.');
 	await select(page, ['the-first-part', 0, first.slice(50, 70)], ['the-first-part', 0, first.slice(90, 100)]);
 	await expect(button(page)).toHaveText('Highlight');
-	const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('library')).highlights['discourse-on-inequality']);
+	const saved = () => kept(page, 'discourse-on-inequality');
 	await button(page).click();
 	await expect.poll(async () => (await saved()).length).toBe(2);  // side by side isn't overlapping
 	await select(page, ['the-first-part', 0, first.slice(80, 95)]);
-	await expect(button(page)).toHaveText('Remove');  // already highlighted
+	await expect(button(page)).toHaveText('Delete');  // already highlighted
 	await page.evaluate(first => {
 		const walker = document.createTreeWalker(document.querySelector('.reading p'), NodeFilter.SHOW_TEXT), nodes = [];
 		while (walker.nextNode()) nodes.push(walker.currentNode);
@@ -274,7 +292,8 @@ test('on a phone or a computer, a highlight can cross a note, italics and paragr
 	const noted = page.locator('.reading p').filter({ has: page.locator('.note-number') }).first();
 	await noted.evaluate(paragraph => getSelection().selectAllChildren(paragraph));
 	await button(page).click();
-	const [across] = await page.evaluate(() => JSON.parse(localStorage.getItem('library')).highlights['notes-from-underground']);
+	await expect(page.locator('#toast-text')).toHaveText('Highlighted.');
+	const [across] = await kept(page, 'notes-from-underground');
 	expect(across.pieces[0].text).not.toMatch(/\d/);
 	await expect(noted.locator('mark .note-number')).toHaveCount(0);
 	await noted.locator('.note-number').click();
@@ -285,6 +304,7 @@ test('on a phone or a computer, a poem can be highlighted across its lines, and 
 	await page.goto('./?r=sonnet-130');
 	await select(page, ['text', 0, 'Coral is far'], ['text', 0, 'If snow be white']);
 	await button(page).click();
+	await expect(page.locator('.reading mark')).toHaveCount(2);
 	await page.reload();
 	await expect(page.locator('.reading mark')).toHaveCount(2);
 	expect(await marks(page)).toBe('Coral is far more red than her lips’ red;|If snow be white');
@@ -318,4 +338,69 @@ test('nothing is wider than a phone, even with long chapter names', async ({ pag
 		await expect(page.locator('#page > *').first()).toBeVisible();
 		expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), address).toBeLessThanOrEqual(0);
 	}
+});
+
+test('the Sheet reads well, and a highlight comes back exactly as it was', async ({ page, device }) => {
+	await sheet.reset();
+	const key = await sheet.key();
+	await page.goto('./?r=discourse-on-inequality#the-first-part');
+	await connect(page, key);
+	const [first, second] = await page.locator('.reading p').evaluateAll(list => list.slice(0, 2).map(each => each.textContent));
+	await select(page, ['the-first-part', 0, first.slice(-60, -20)], ['the-first-part', 1, second.slice(0, 40)]);
+	await button(page).click();
+	await expect.poll(async () => (await sheet.dump()).Highlights?.length, { timeout: 15000 }).toBe(2);
+	const [headers, cells] = (await sheet.dump()).Highlights, cell = name => cells[headers.indexOf(name)];
+	expect([cell('Title'), cell('Author'), cell('Passage')]).toEqual(['Discourse on Inequality', 'Jean-Jacques Rousseau', 'The First Part']);
+	const [mine] = await kept(page, 'discourse-on-inequality');
+	expect(cell('Words')).toBe(mine.pieces.map(piece => piece.text).join('\n\n'));
+
+	const other = await device();
+	await other.goto('./?r=discourse-on-inequality#the-first-part');
+	await connect(other, key);
+	await expect(other.locator('.reading mark').first()).toBeVisible();  // drawn as soon as it arrives
+	expect(await kept(other, 'discourse-on-inequality')).toEqual([mine]);
+	expect(await marks(other)).toBe(await marks(page));
+
+	// Joined with another on one device, it's one highlight on both; removed there, it's gone from both
+	await other.evaluate(() => getSelection().selectAllChildren(document.querySelector('.reading p')));
+	await button(other).click();
+	await expect.poll(async () => (await sheet.dump()).Highlights.filter(row => row[0]).length, { timeout: 15000 }).toBe(2);
+	await page.reload();
+	await expect.poll(async () => (await kept(page, 'discourse-on-inequality')).map(each => each.id)).toEqual((await kept(other, 'discourse-on-inequality')).map(each => each.id));
+	await other.locator('.reading mark').first().click();
+	await button(other).click();
+	await other.click('#ask-yes');
+	await expect.poll(async () => (await sheet.dump()).Highlights.filter(row => row[0]).length, { timeout: 15000 }).toBe(1);
+	await page.reload();
+	await expect.poll(async () => (await kept(page, 'discourse-on-inequality')).length).toBe(0);
+	await expect(page.locator('.reading mark')).toHaveCount(0);
+});
+
+test('highlights and places from before there was a Sheet are kept', async ({ page }) => {
+	await page.goto('./');
+	await page.evaluate(() => {
+		localStorage.removeItem('library-highlights');
+		localStorage.setItem('library', JSON.stringify({ v: 1, places: { meditations: { id: '4.3', label: '4.3' } }, highlights: { 'sonnet-130': [{ id: 'old1', made: '2026-12-24T12:00:00.000Z', pieces: [{ at: 'text/0', from: 0, to: 17, text: 'My mistress’ eyes' }] }] } }));
+	});
+	await page.goto('./?r=sonnet-130');
+	await expect(page.locator('.reading mark')).toHaveText('My mistress’ eyes');
+	await page.goto('./?r=meditations');
+	await expect(page.locator('.start')).toHaveText('Continue at 4.3');
+	await page.click('.start');
+	await page.goto('./?r=sonnet-130');
+	await expect(page.locator('.reading mark')).toHaveText('My mistress’ eyes');
+});
+
+test('someone who only reads sees nothing about saving', async ({ page }) => {
+	await page.goto('./?r=meditations#4.3');
+	await page.goto('./');
+	for (const id of ['#sync-bar', '#nudge', '.safety-banner']) await expect(page.locator(id)).toBeHidden();
+	await add(page, 'Now there is something to save');
+	await expect(page.locator('#nudge')).toBeVisible();
+	// The button for a tapped highlight goes when you scroll on, so it can't cover Settings
+	await page.setViewportSize({ width: 390, height: 500 });
+	await page.locator('.reading mark').last().click();
+	await expect(button(page)).toHaveText('Delete');
+	await page.evaluate(() => scrollTo(0, 0));
+	await expect(page.locator('#picked')).not.toHaveClass(/show/);
 });

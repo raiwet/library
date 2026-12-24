@@ -44,7 +44,9 @@ He who is making progress[^1] has learned *something*. See also [the next one](1
 
 ## Highlights
 
-Select some words while reading and tap Highlight. They're saved in the browser (`localStorage`, key `library`), so each device has its own. Each one remembers its paragraph, where its words start and end, and the words themselves, so a small correction to a text file doesn't lose it. Adding or removing whole paragraphs or passages can, since paragraphs are counted.
+Select some words while reading and tap Highlight. They save in the browser first (`localStorage`, key `library-highlights`), then to a Google Sheet of your own, or a file, in a tab called "Highlights". This is the same saving every tracker uses; the Guide shows how to set it up. Where you left off in each book (key `library`) stays on the device.
+
+Each highlight remembers its paragraph, where its words start and end, and the words themselves. A small correction within a paragraph doesn't lose it. **Adding or taking out a whole paragraph in the middle of a passage does**, for highlights after it in that passage, since paragraphs are counted: they stay in the list, but aren't drawn on the page.
 
 ## Files
 
@@ -53,7 +55,8 @@ Select some words while reading and tap Highlight. They're saved in the browser 
 | `docs/texts/` | The books and poems |
 | `docs/assets/js/library.js` | The list of them |
 | `docs/assets/js/text.js` | Reads a text file |
-| `docs/assets/js/highlights.js` | Works out highlights: which words, where they are, and drawing them |
+| `docs/assets/js/highlights.js` | Which words are highlighted, where they are, and drawing them |
+| `docs/assets/js/sheet.js` | Highlights as rows for the Sheet, and back |
 | `docs/assets/js/app.js` | The pages |
 | `docs/assets/css/style.css` | This tool's own styles |
 | `docs/index.html` | The page, with the Guide |
