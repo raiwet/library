@@ -69,15 +69,8 @@
 	}
 	if (Object.keys(data.highlights).length && !localStorage.getItem(HIGHLIGHTS_KEY)) keep();
 
-	// The Library can be open in two tabs: takes in what the other one saved. A change already on its way stays the same object, for sync.js.
-	function catchUp() {
-		let now;
-		try { now = JSON.parse(localStorage.getItem(HIGHLIGHTS_KEY)); } catch (e) {}
-		if (!now) return;
-		now.queue = now.queue.map(op => data.queue.find(mine => mine.id === op.id && mine.type === op.type) || op);
-		Object.assign(data, now);
-	}
-	addEventListener('storage', e => { if (e.key === HIGHLIGHTS_KEY) { catchUp(); redraw(); syncer.show(); } });
+	// The Library can be open in two tabs, so an old one first takes in what the other saved (tracker.js)
+	const catchUp = () => Tracker.catchUp(data);
 	document.addEventListener('visibilitychange', () => { if (document.hidden) { keepNote(); sendPlaces(); } else { catchUp(); redraw(); } });
 
 	const connection = savedConnection(CONNECTION_KEY);

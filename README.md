@@ -81,4 +81,4 @@ npx playwright test
 
 ## Shared files
 
-It loads files shared by all the tools from the main site (raiwet.github.io), by dated release. This one uses **2026-12-23**. To move it to a newer one, change the date in `docs/index.html` and `docs/sw.js`. It doesn't use `remember.js`, because each part of each book keeps its own place (see `app.js`).
+It loads files shared by all the tools from the main site (raiwet.github.io), by dated release. This one uses **2026-12-25**. To move it to a newer one, change the date in `docs/index.html` and `docs/sw.js`. It doesn't use `remember.js`, because each part of each book keeps its own place (see `app.js`).
