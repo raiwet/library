@@ -6,7 +6,7 @@
 //   raiwet.ca/library/?r=walden#economy/12    a paragraph, in a long passage (0 is the first)
 //   raiwet.ca/library/?r=meditations&random  a passage picked at random (for a Shortcut, say)
 //   raiwet.ca/library/?random                the same, from any book or poem
-(function () {
+Tracker.start(function () {
 	'use strict';
 	const { $, saved, savedConnection, saveRows, deleteRows, say, askDelete, connectionSettings, downloadCsv, keepSyncing, today } = Tracker;  // the parts every tracker shares
 	const PLACES_KEY = 'library', HIGHLIGHTS_KEY = 'library-highlights', CONNECTION_KEY = 'library-sheet';
@@ -67,7 +67,7 @@
 			for (const each of list) all[each.id] = { ...each, work, passage: each.pieces[0].at.split('/')[0] };
 		return all;
 	}
-	if (Object.keys(data.highlights).length && !localStorage.getItem(HIGHLIGHTS_KEY)) keep();
+	if (Object.keys(data.highlights).length && !ToolStore.get(HIGHLIGHTS_KEY)) keep();
 
 	// The Library can be open in two tabs, so an old one first takes in what the other saved (tracker.js)
 	const catchUp = () => Tracker.catchUp(data);
@@ -507,4 +507,4 @@
 	syncer.show();
 	syncer.run();
 	keepSyncing(syncer, () => data.lastSync);
-})();
+});

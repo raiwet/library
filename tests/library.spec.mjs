@@ -1,7 +1,7 @@
 // The Library's tests
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
-import { test, expect, trackerTests, stored, sheet, connect } from './.site/tests/kit/common.mjs';
+import { test, expect, trackerTests, stored, putStored, sheet, connect } from './.site/tests/kit/common.mjs';
 const Text = createRequire(import.meta.url)('../docs/assets/js/text.js');
 
 // Adds a highlight whose words are its label: a line of its own at the end of a poem, selected and kept
@@ -378,7 +378,7 @@ test('the Sheet reads well, and a highlight comes back exactly as it was', async
 test('highlights and places from before there was a Sheet are kept', async ({ page }) => {
 	await page.goto('./');
 	await page.evaluate(() => {
-		localStorage.removeItem('library-highlights');
+		ToolStore.remove('library-highlights');
 		localStorage.setItem('library', JSON.stringify({ v: 1, places: { meditations: { id: '4.3', label: '4.3' } }, highlights: { 'sonnet-130': [{ id: 'old1', made: '2026-12-24T12:00:00.000Z', pieces: [{ at: 'text/0', from: 0, to: 17, text: 'My mistress’ eyes' }] }] } }));
 	});
 	await page.goto('./?r=sonnet-130');
@@ -523,11 +523,9 @@ test('what was read offline earlier does not replace what was read later elsewhe
 	await leave(other);
 	await expect.poll(() => placeInSheet('meditations'), { timeout: 15000 }).toBe('6.1');
 	await page.unroute('https://script.google.com/**');
-	await page.evaluate(() => {  // two minutes go by
-		const saved = JSON.parse(localStorage.getItem('library-highlights'));
-		saved.queue.forEach(op => { op.queued -= 120000; });
-		localStorage.setItem('library-highlights', JSON.stringify(saved));
-	});
+	const saved = await stored(page, 'library-highlights');  // two minutes go by
+	saved.queue.forEach(op => { op.queued -= 120000; });
+	await putStored(page, 'library-highlights', saved);
 	await page.goto('./?r=meditations');
 	await expect(page.locator('.start')).toHaveText('Continue at 6.1');
 	expect(await placeInSheet('meditations')).toBe('6.1');
