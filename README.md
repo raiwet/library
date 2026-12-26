@@ -12,8 +12,8 @@ It began with [Simon Vreeman's](https://vreeman.com/) beautiful web editions. Th
 
 ## Adding a book or poem
 
-1. Save its text as `docs/texts/books/ID.txt` or `docs/texts/poems/ID.txt`.
-2. Add a block for it to the list in `docs/assets/js/library.js`. Its `category` is the heading it goes under.
+1. Save its text as `docs/texts/poems/ID.txt` for a poem, or `docs/texts/books/ID.txt` for anything else.
+2. Add a block for it to the list in `docs/assets/js/library.js`. Its `category` is the heading it goes under: philosophy, politics, history, epics, novels or poems.
 
 A poem is just its lines, typed the way they should look: a blank line between verses, and spaces at the start of a line to indent it. A book adds headings and notes:
 

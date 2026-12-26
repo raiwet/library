@@ -111,7 +111,7 @@ Tracker.start(function () {
 
 	async function load(wanted) {
 		if (!texts[wanted.id]) {
-			const reply = await fetch(`texts/${wanted.category}/${wanted.id}.txt`);
+			const reply = await fetch(`texts/${categories.find(each => each.id === wanted.category).folder}/${wanted.id}.txt`);
 			if (!reply.ok) throw new Error(reply.status);
 			texts[wanted.id] = Text.read(await reply.text());
 		}
@@ -126,7 +126,7 @@ Tracker.start(function () {
 	const label = section => section.number || Text.plain(section.title) || part.title || work.title;
 
 	// ── Going from page to page ──
-	const rememberScroll = () => history.replaceState({ y: Math.round(scrollY) }, '');
+	const rememberScroll = () => history.replaceState({ y: Math.round(scrollY), search: $('search')?.value }, '');  // and what was searched for, on the list
 	function go(to) {
 		rememberScroll();
 		history.pushState(null, '', to);
@@ -196,14 +196,27 @@ Tracker.start(function () {
 	function showLibrary() {
 		work = text = part = null;
 		place = '';
-		const used = categories.filter(each => works.some(one => one.category === each.id));
-		page({ title: 'Library' }, ...used.map(each => el('section', { class: 'shelf' },
-			used.length > 1 && el('h2', {}, each.name),
-			el('ul', { class: 'work-list' }, ...works
-				.filter(one => one.category === each.id)
-				.sort((a, b) => sortName(a).localeCompare(sortName(b), 'en'))
-				.map(one => el('li', { class: 'work' }, el('h3', {}, el('a', { href: address(one.id) }, one.title)), el('p', { class: 'muted' }, credit(one))))))));
+		const search = el('input', { id: 'search', type: 'text', placeholder: 'Search by title or author', 'aria-label': 'Search by title or author', autocomplete: 'off', enterkeyhint: 'search' });
+		const list = el('div'), none = el('p', { class: 'muted', role: 'status' });
+		search.value = history.state?.search || '';  // coming back from a book, or a refresh
+		const showFound = () => {
+			const wanted = plainly(search.value).split(' ').filter(Boolean);
+			const found = works.filter(one => { const words = plainly(`${one.title} ${one.author} ${one.translator || ''}`); return wanted.every(word => words.includes(word)); });
+			list.replaceChildren(...categories.filter(each => found.some(one => one.category === each.id)).map(each => el('section', { class: 'shelf' },
+				el('h2', {}, each.name),
+				el('ul', { class: 'work-list' }, ...found
+					.filter(one => one.category === each.id)
+					.sort((a, b) => sortName(a).localeCompare(sortName(b), 'en'))
+					.map(one => el('li', { class: 'work' }, el('h3', {}, el('a', { href: address(one.id) }, one.title)), el('p', { class: 'muted' }, credit(one))))))));
+			none.textContent = found.length ? '' : 'Nothing here by that name.';
+		};
+		search.addEventListener('input', showFound);
+		search.addEventListener('keydown', e => { if (e.key === 'Enter') { search.blur(); const only = list.querySelectorAll('.work a'); if (only.length === 1) go(only[0].href); } });
+		showFound();
+		page({ title: 'Library' }, el('div', { class: 'search-row', role: 'search' }, search), none, list);
 	}
+	// Words with no capitals, accents or punctuation, so “les miserables” finds Les Misérables
+	const plainly = words => words.normalize('NFD').replace(/\p{M}/gu, '').replace(/[’'.]/g, '').replace(/[^\p{L}\d]+/gu, ' ').toLowerCase().trim();
 	const sortName = one => one.title.replace(/^[^\p{L}\d]+|^(The|An?) /u, '');
 	const sourceOf = one => one.source && el('p', { class: 'muted source' }, 'Text from ', el('a', { href: one.source.link, target: '_blank', rel: 'noopener' }, one.source.name), '.');
 	const credit = one => [one.author, one.translator && `translated by ${one.translator}`, one.year].filter(Boolean).join(', ');

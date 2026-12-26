@@ -28,7 +28,7 @@ const { works, categories } = new Function(fs.readFileSync('../docs/assets/js/li
 // Checks each text file, so a slip while adding one shows up here
 for (const work of works) test(`${work.title}: its file reads properly`, () => {
 	expect(categories.map(each => each.id)).toContain(work.category);
-	const file = fs.readFileSync(`../docs/texts/${work.category}/${work.id}.txt`, 'utf8');
+	const file = fs.readFileSync(`../docs/texts/${categories.find(each => each.id === work.category).folder}/${work.id}.txt`, 'utf8');
 	const { parts, notes } = Text.read(file);
 	expect(parts.length).toBeGreaterThan(0);
 	const sections = parts.flatMap(part => part.sections), addresses = new Set([...parts, ...sections].map(each => each.id));
@@ -50,6 +50,29 @@ test('every passage of the Meditations is there, in order', () => {
 	const { parts } = Text.read(fs.readFileSync('../docs/texts/books/meditations.txt', 'utf8'));
 	expect(parts.map(part => part.sections.length)).toEqual([17, 17, 16, 51, 36, 59, 75, 61, 42, 38, 39, 36]);
 	parts.forEach((part, i) => expect(part.sections.map(section => section.id)).toEqual(part.sections.map((_, j) => `${i + 1}.${j + 1}`)));
+});
+
+test('the search finds a title or an author, with or without accents, and is still there on the way back', async ({ page }) => {
+	await page.goto('./');
+	await page.fill('#search', 'les miserables');
+	await expect(page.locator('.work a')).toHaveText(['Les Misérables']);
+	await expect(page.locator('.shelf > h2')).toHaveText(['Novels']);
+	await page.fill('#search', 'PLATO');
+	await expect(page.locator('.work a')).toHaveText(['Republic', 'The Trial and Death of Socrates']);
+	await page.click('.work a >> nth=0');
+	await expect(page.locator('#title')).toHaveText('Republic');
+	await page.goBack();
+	await expect(page.locator('#search')).toHaveValue('PLATO');
+	await expect(page.locator('.work')).toHaveCount(2);
+	await page.reload();
+	await expect(page.locator('.work')).toHaveCount(2);
+	await page.fill('#search', 'zzz');
+	await expect(page.locator('#page')).toContainText('Nothing here by that name.');
+	await page.fill('#search', '');
+	await expect(page.locator('.work')).toHaveCount(works.length);
+	await page.fill('#search', 'morte darthur');
+	await page.keyboard.press('Enter');  // only one: it opens
+	await expect(page.locator('#title')).toHaveText('Le Morte d’Arthur');
 });
 
 test('the list is only titles, and leads to the contents, to a passage, and back', async ({ page }) => {
