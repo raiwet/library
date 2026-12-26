@@ -167,7 +167,7 @@ test.describe('poems', () => {
 		await page.route('**/library.js', route => route.fulfill({ contentType: 'text/javascript', body: list }));
 		await page.route('**/texts/poems/test-poem.txt', route => route.fulfill({ body: fs.readFileSync('files/test-poem.txt') }));
 		await page.goto('./');
-		await expect(page.locator('.shelf > h2')).toHaveText(categories.map(each => each.name));
+		await expect(page.locator('.shelf > h2')).toHaveText(categories.map(each => each.name).sort());  // A to Z
 		await expect(page.locator('.shelf:has(h2:text("Poems")) .work')).toHaveCount(works.filter(work => work.category === 'poems').length + 1);
 		await page.click('.work a:has-text("Test Poem")');
 		await expect(page.locator('.reading p')).toHaveCount(2);

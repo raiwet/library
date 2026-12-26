@@ -31,7 +31,7 @@
 //   [words](2.5)              a link to a passage; [words](^3) to a note; or a web address
 //   A short poem needs none of these: just its lines.
 
-// The headings on the list, in order. One shows once it has something in it.
+// The headings on the list, in any order: they show A to Z. One shows once it has something in it.
 //   folder   the folder in texts/ its files are in: "poems" for Poems, "books" for the rest
 const categories = [
 	{ id: "philosophy", name: "Philosophy and wisdom", folder: "books" },

@@ -202,7 +202,7 @@ Tracker.start(function () {
 		const showFound = () => {
 			const wanted = plainly(search.value).split(' ').filter(Boolean);
 			const found = works.filter(one => { const words = plainly(`${one.title} ${one.author} ${one.translator || ''}`); return wanted.every(word => words.includes(word)); });
-			list.replaceChildren(...categories.filter(each => found.some(one => one.category === each.id)).map(each => el('section', { class: 'shelf' },
+			list.replaceChildren(...categories.filter(each => found.some(one => one.category === each.id)).sort((a, b) => a.name.localeCompare(b.name, 'en')).map(each => el('section', { class: 'shelf' },
 				el('h2', {}, each.name),
 				el('ul', { class: 'work-list' }, ...found
 					.filter(one => one.category === each.id)
